@@ -1,4 +1,3 @@
-use eframe::Frame;
 use egui::{Context, Key, ThemePreference};
 
 use crate::{
@@ -41,9 +40,7 @@ impl UI {
         }
     }
 
-    pub fn update(&mut self, ctx: &Context, frame: &mut Frame) {
-        let _ = frame;
-
+    pub fn update(&mut self, ctx: &Context) {
         if self.states.style.is_dark_theme() {
             ctx.set_theme(ThemePreference::Dark);
         } else {
@@ -51,6 +48,7 @@ impl UI {
         }
 
         self.main_menu.update(ctx, &mut self.states);
+
         self.bottom.update(ctx, &mut self.states);
         match self.states.current_page {
             crate::states::Page::MAIN => self.main_page.update(ctx, &mut self.states),

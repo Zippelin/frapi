@@ -52,7 +52,8 @@ impl Frapi {
 
 impl App for Frapi {
     fn update(&mut self, ctx: &Context, frame: &mut Frame) {
-        self.ui.update(ctx, frame);
+        let _ = frame;
+        self.ui.update(ctx);
     }
 }
 

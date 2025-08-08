@@ -206,6 +206,46 @@ impl Style {
     pub fn to_light_theme(&mut self) {
         self.theme = Theme::Light(ThemeColors::light())
     }
+    //
+
+    pub fn color_menu_bar(&self) -> Color32 {
+        match &self.theme {
+            Theme::Light(theme_colors) => theme_colors.menu_bar,
+            Theme::Dark(theme_colors) => theme_colors.menu_bar,
+        }
+    }
+    pub fn color_selected_entity(&self) -> Color32 {
+        match &self.theme {
+            Theme::Light(theme_colors) => theme_colors.selected_entity,
+            Theme::Dark(theme_colors) => theme_colors.selected_entity,
+        }
+    }
+
+    pub fn color_multiline_text_edit(&self) -> Color32 {
+        match &self.theme {
+            Theme::Light(theme_colors) => theme_colors.multiline_text_edit,
+            Theme::Dark(theme_colors) => theme_colors.multiline_text_edit,
+        }
+    }
+    pub fn color_single_text_edit(&self) -> Color32 {
+        match &self.theme {
+            Theme::Light(theme_colors) => theme_colors.single_text_edit,
+            Theme::Dark(theme_colors) => theme_colors.single_text_edit,
+        }
+    }
+    pub fn color_details_panel(&self) -> Color32 {
+        match &self.theme {
+            Theme::Light(theme_colors) => theme_colors.details_panel,
+            Theme::Dark(theme_colors) => theme_colors.details_panel,
+        }
+    }
+    pub fn color_text_color(&self) -> Color32 {
+        match &self.theme {
+            Theme::Light(theme_colors) => theme_colors.text_color,
+            Theme::Dark(theme_colors) => theme_colors.text_color,
+        }
+    }
+    //
 
     pub fn color_main(&self) -> Color32 {
         match &self.theme {

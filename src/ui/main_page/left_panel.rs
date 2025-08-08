@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use egui::{
-    text::LayoutJob, vec2, Align, Button, Color32, Context, CornerRadius, FontFamily, FontId,
-    FontSelection, Frame, Key, Label, Layout, Margin, Rect, Response, RichText, ScrollArea, Sense,
-    SidePanel, Stroke, TextEdit, TextFormat, TextWrapMode, Ui, WidgetText,
+    text::LayoutJob, vec2, Align, Button, CentralPanel, Color32, Context, CornerRadius, FontFamily,
+    FontId, Frame, Label, Layout, Margin, Rect, Response, RichText, ScrollArea, Sense, SidePanel,
+    Stroke, TextFormat, TextWrapMode, Ui, WidgetText,
 };
 
 use crate::{
@@ -31,121 +31,19 @@ impl LeftPanel {
         SidePanel::left("left")
             .default_width(200.)
             .width_range(200.0..=300.)
-            .frame(Frame::new().fill(states.style.color_main()))
+            .frame(Frame::new().fill(states.style.color_menu_bar()))
+            .show_separator_line(false)
             .resizable(true)
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    // Group of Add new Entity buttons adn filter
-                    Frame::new()
-                        // .fill(states.style.color_secondary())
-                        .inner_margin(Margin::same(5))
-                        .show(ui, |ui| {
-                            ui.style_mut().spacing.button_padding = vec2(10., 10.);
-                            ui.menu_button(
-                                states
-                                    .style
-                                    .fonts
-                                    .menu_text("New")
-                                    .color(states.style.color_secondary()),
-                                |ui| {
-                                    ui.style_mut().spacing.button_padding = vec2(10., 10.);
-
-                                    if ui
-                                        .button(
-                                            states
-                                                .style
-                                                .fonts
-                                                .menu_text("Request")
-                                                .color(states.style.color_main()),
-                                        )
-                                        .clicked()
-                                    {
-                                        let (collection_idx, request_idx) =
-                                            states.main_page.new_request();
-                                        if let Some(c_idx) = collection_idx {
-                                            states
-                                                .main_page
-                                                .set_collection_fold_state(c_idx, false);
-                                        };
-                                        states
-                                            .main_page
-                                            .selected_entity
-                                            .select_request(collection_idx, request_idx);
-                                        states.main_page.drop_filter();
-                                    };
-
-                                    if ui
-                                        .button(
-                                            states
-                                                .style
-                                                .fonts
-                                                .menu_text("Collection")
-                                                .color(states.style.color_main()),
-                                        )
-                                        .clicked()
-                                    {
-                                        let new_collection_idx = states.main_page.new_collection();
-                                        states
-                                            .main_page
-                                            .selected_entity
-                                            .select_collection(new_collection_idx);
-                                        states.main_page.drop_filter();
-                                    };
-                                },
-                            );
-
-                            ui.style_mut().visuals.widgets.active.corner_radius =
-                                CornerRadius::ZERO;
-                            ui.style_mut().visuals.widgets.inactive.corner_radius =
-                                CornerRadius::ZERO;
-                            ui.style_mut().visuals.widgets.hovered.corner_radius =
-                                CornerRadius::ZERO;
-                            ui.style_mut().visuals.widgets.noninteractive.corner_radius =
-                                CornerRadius::ZERO;
-                            ui.style_mut().visuals.extreme_bg_color =
-                                states.style.color_secondary();
-
-                            let filter_textedit =
-                                TextEdit::singleline(&mut states.main_page.filter_text)
-                                    .hint_text(WidgetText::RichText(Arc::new(
-                                        RichText::new("search")
-                                            .color(states.style.color_secondary())
-                                            .monospace()
-                                            .size(15.),
-                                    )))
-                                    .text_color(states.style.color_main())
-                                    .char_limit(50)
-                                    .font(FontSelection::FontId(states.style.fonts.header2()))
-                                    .desired_width(ui.available_width() - 30.);
-
-                            ui.style_mut().spacing.item_spacing = vec2(1., 0.);
-
-                            if ui.add(filter_textedit).lost_focus()
-                                && ctx.input(|i| i.key_pressed(Key::Enter))
-                            {
-                                states.main_page.apply_filter();
-                            };
-
-                            ui.style_mut().spacing.button_padding = vec2(6., 4.);
-
-                            if ui
-                                .add(
-                                    Button::new("X")
-                                        .corner_radius(CornerRadius::ZERO)
-                                        .fill(states.style.color_light())
-                                        .stroke(Stroke::default()),
-                                )
-                                .clicked()
-                            {
-                                states.main_page.drop_filter();
-                            }
-                        });
-                });
-
-                ui.separator();
-
-                ui.add_space(5.);
-
+                // Ivisible separator, to store resize
+                Frame::new()
+                    .fill(states.style.color_menu_bar())
+                    .inner_margin(Margin::same(1))
+                    .show(ui, |ui| {
+                        ui.style_mut().visuals.widgets.noninteractive.bg_stroke =
+                            (0.5, states.style.color_menu_bar()).into();
+                        ui.separator();
+                    });
                 // Entities list
                 ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
                     ui.style_mut().spacing.scroll.bar_outer_margin = 2.;
@@ -153,22 +51,19 @@ impl LeftPanel {
                     ScrollArea::vertical()
                         .max_height(ui.available_height() - 10.)
                         .show(ui, |ui| {
-                            Frame::default().show(ui, |ui| {
-                                ui.style_mut().spacing.button_padding = vec2(0., 5.);
-
-                                for i in states.main_page.filtered_entities.root_entities_idxs() {
-                                    VisualEntity::new().update(
-                                        ui,
-                                        i,
-                                        states,
-                                        &mut self.time_elapsed,
-                                    );
-                                    ui.separator();
-                                }
-                            });
+                            for i in states.main_page.filtered_entities.root_entities_idxs() {
+                                VisualEntity::new().update(ui, i, states, &mut self.time_elapsed);
+                            }
                         });
                 });
             });
+
+        // CentralPanel::default()
+        //     .
+        //     .resizable(false)
+        //     .show_separator_line(false)
+        //     .frame(Frame::new().fill(states.style.color_menu_bar()))
+        //     .show(ctx, |ui| {});
     }
 }
 
@@ -398,6 +293,7 @@ impl VisualEntity {
             Some(val) => val,
             None => return,
         };
+
         let is_selected = states
             .main_page
             .selected_entity
@@ -491,7 +387,7 @@ impl VisualEntity {
         ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
             ui.horizontal(|ui| {
                 ui.style_mut().spacing.item_spacing = vec2(0., 0.);
-                ui.style_mut().spacing.button_padding = vec2(5., 8.);
+                ui.style_mut().spacing.button_padding = vec2(5., 12.);
                 let request_details_text = self.get_request_details_text(method, protocol, &style);
 
                 // Truncatet name so layout wont break cos of overflow
@@ -510,7 +406,7 @@ impl VisualEntity {
 
                 Frame::new()
                     .inner_margin(Margin::symmetric(5, 9))
-                    .fill(style.color_light())
+                    .fill(style.color_menu_bar())
                     .show(ui, |ui| {
                         ui.add_sized(
                             vec2(20., ui.available_height()),
@@ -801,13 +697,12 @@ impl VisualEntity {
         }
 
         Frame::new()
-            .fill(style.color_lighter())
+            .fill(style.color_menu_bar())
             .inner_margin(Margin::same(1))
             .show(ui, |ui| {
                 ui.style_mut().visuals.widgets.noninteractive.bg_stroke =
-                    (1.0, style.color_lighter()).into();
+                    (0.5, style.color_menu_bar()).into();
                 ui.separator();
             });
-        // };
     }
 }

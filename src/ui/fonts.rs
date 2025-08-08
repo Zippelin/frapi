@@ -10,6 +10,8 @@ pub struct Fonts {
     header1: FontId,
     header2: FontId,
     label_strong: FontId,
+    //
+    // pub search_text_edit: FontId,
 }
 // TODO: Add this fonts support across application
 /// Fonts settings for application
@@ -22,7 +24,15 @@ impl Fonts {
             header1: Self::fontid_header1(),
             header2: Self::fontid_header2(),
             label_strong: Self::fontid_label_strong(),
+            // search_text_edit: Self::search_text_edit(),
         }
+    }
+
+    pub fn search_text_edit(&self) -> FontSelection {
+        FontSelection::FontId(FontId {
+            size: 16.,
+            family: FontFamily::Proportional,
+        })
     }
 
     fn fontid_label_strong() -> FontId {
