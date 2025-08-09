@@ -106,15 +106,22 @@ impl ThemeColors {
             // danger: Color32::from_hex("#F7A072").unwrap(),
             // success: Color32::from_hex("#06d6a0").unwrap(),
             // warning: Color32::from_hex("#EDDEA4").unwrap(),
-            menu_bar: Palete::default(),
-            left_panel: Palete::default(),
-            details_panel: Palete::default(),
+            menu_bar: Palete::default()
+                .main("#e8e8e8")
+                .strong("#d1d1d1")
+                .weak("#d1d1d1")
+                .shadow("#d1d1d1"),
+            left_panel: Palete::default().weak("#d1d1d1"),
+            details_panel: Palete::default().weak("#ebeded").shadow("#ebeded"),
             selected_entity: Color32::from_hex("#2c3132").unwrap(),
             multiline_text_edit: Color32::from_hex("#141819").unwrap(),
             single_text_edit: Color32::from_hex("#21282a").unwrap(),
             // details_panel: Color32::from_hex("#181d1f").unwrap(),
             // text_color: Color32::from_hex("#FFFFFF").unwrap(),
-            text_color: Palete::default(),
+            text_color: Palete::default()
+                .main("#000000")
+                .strong("#21282a")
+                .weak("#000000"),
             success: Color32::from_hex("#386f62").unwrap(),
             warning: Color32::from_hex("#ccb851").unwrap(),
             danger: Color32::from_hex("#c63621").unwrap(),
