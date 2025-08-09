@@ -236,10 +236,10 @@ impl Style {
             Theme::Dark(theme_colors) => theme_colors.single_text_edit,
         }
     }
-    pub fn color_details_panel(&self) -> Color32 {
+    pub fn details_panel(&self) -> &Palete {
         match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.details_panel,
-            Theme::Dark(theme_colors) => theme_colors.details_panel,
+            Theme::Light(theme_colors) => &theme_colors.details_panel,
+            Theme::Dark(theme_colors) => &theme_colors.details_panel,
         }
     }
     pub fn text_color(&self) -> &Palete {

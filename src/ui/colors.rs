@@ -49,11 +49,13 @@ pub struct ThemeColors {
 
     pub menu_bar: Palete,
     pub left_panel: Palete,
+    pub text_color: Palete,
+    pub details_panel: Palete,
+    //
     pub selected_entity: Color32,
     pub multiline_text_edit: Color32,
     pub single_text_edit: Color32,
-    pub details_panel: Color32,
-    pub text_color: Palete,
+    // pub details_panel: Color32,
 }
 
 // TODO: make more colors for various widgets
@@ -78,10 +80,15 @@ impl ThemeColors {
                 .strong("#181d1f")
                 .weak("#2c3032")
                 .shadow("#181d1f"),
+            details_panel: Palete::default()
+                .main("#181d1f")
+                .strong("#141819")
+                .weak("#21282a")
+                .shadow("#181d1f"),
             selected_entity: Color32::from_hex("#2c3132").unwrap(),
             multiline_text_edit: Color32::from_hex("#141819").unwrap(),
             single_text_edit: Color32::from_hex("#21282a").unwrap(),
-            details_panel: Color32::from_hex("#181d1f").unwrap(),
+            // details_panel: Color32::from_hex("#181d1f").unwrap(),
             // text_color: Color32::from_hex("#FFFFFF").unwrap(),
             text_color: Palete::default().weak("#595c5d"),
             success: Color32::from_hex("#386f62").unwrap(),
@@ -101,10 +108,11 @@ impl ThemeColors {
             // warning: Color32::from_hex("#EDDEA4").unwrap(),
             menu_bar: Palete::default(),
             left_panel: Palete::default(),
+            details_panel: Palete::default(),
             selected_entity: Color32::from_hex("#2c3132").unwrap(),
             multiline_text_edit: Color32::from_hex("#141819").unwrap(),
             single_text_edit: Color32::from_hex("#21282a").unwrap(),
-            details_panel: Color32::from_hex("#181d1f").unwrap(),
+            // details_panel: Color32::from_hex("#181d1f").unwrap(),
             // text_color: Color32::from_hex("#FFFFFF").unwrap(),
             text_color: Palete::default(),
             success: Color32::from_hex("#386f62").unwrap(),

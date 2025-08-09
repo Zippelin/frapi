@@ -4,7 +4,6 @@ use egui::{FontFamily, FontId, FontSelection, RichText};
 
 #[derive(Debug, Clone)]
 pub struct Fonts {
-    big_textedit: FontId,
     medium_textedit: FontId,
     small_textedit: FontId,
     header1: FontId,
@@ -18,7 +17,6 @@ pub struct Fonts {
 impl Fonts {
     pub fn new() -> Self {
         Self {
-            big_textedit: Self::fontid_textedit_big(),
             medium_textedit: Self::fontid_textedit_medium(),
             small_textedit: Self::fontid_textedit_small(),
             header1: Self::fontid_header1(),
@@ -43,13 +41,6 @@ impl Fonts {
         }
     }
 
-    fn fontid_textedit_big() -> FontId {
-        FontId {
-            size: 16.,
-            family: FontFamily::Monospace,
-        }
-    }
-
     fn fontid_textedit_medium() -> FontId {
         FontId {
             size: 14.,
@@ -70,9 +61,19 @@ impl Fonts {
         FontId::new(15.0, FontFamily::Monospace)
     }
 
-    pub fn textedit_big(&self) -> FontSelection {
-        FontSelection::FontId(self.big_textedit.clone())
+    pub fn textedit_collection_name(&self) -> FontSelection {
+        FontSelection::FontId(FontId {
+            size: 22.,
+            family: FontFamily::Monospace,
+        })
     }
+    pub fn textedit_collection_desc(&self) -> FontSelection {
+        FontSelection::FontId(FontId {
+            size: 18.,
+            family: FontFamily::Monospace,
+        })
+    }
+
     pub fn textedit_medium(&self) -> FontSelection {
         FontSelection::FontId(self.medium_textedit.clone())
     }

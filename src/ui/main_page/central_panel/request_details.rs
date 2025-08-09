@@ -22,7 +22,7 @@ use crate::{
         },
         States, Style,
     },
-    ui::{icons::Icon, main_page::central_panel::EntityDetailsHeaderButtons},
+    ui::icons::Icon,
 };
 
 pub struct RequestDetailsPanel {}
@@ -46,7 +46,7 @@ impl RequestDetailsPanel {
         )
         .show_inside(ui, |ui| {
             ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
-                EntityDetailsHeaderButtons::update(ui, "Request".into(), states);
+                // EntityDetailsHeaderButtons::update(ui, states);
                 self.update_path(ui, states);
                 self.update_url(ui, states);
 
@@ -1064,7 +1064,7 @@ impl RequestDetailsPanel {
                                 .desired_width(ui.available_width() - 45.)
                                 .text_color(states.style.color_lighter())
                                 .background_color(states.style.color_light())
-                                .font(states.style.fonts.textedit_big()),
+                                .font(states.style.fonts.textedit_small()),
                         );
 
                         if request_url_resp.changed() {
@@ -1077,7 +1077,7 @@ impl RequestDetailsPanel {
                                 .desired_width(ui.available_width() - 45.)
                                 .text_color(states.style.color_lighter())
                                 .background_color(states.style.color_secondary())
-                                .font(states.style.fonts.textedit_big()),
+                                .font(states.style.fonts.textedit_small()),
                         );
                     }
 

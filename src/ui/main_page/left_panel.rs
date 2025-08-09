@@ -503,7 +503,8 @@ impl VisualEntity {
         ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
             ui.horizontal(|ui| {
                 // Truncatet name so layout wont break cos of overflow
-                let allowed_letters = (ui.available_size().x - 40.) / 8.;
+                let trunk_value = if *is_hovered { 60. } else { 50. };
+                let allowed_letters = (ui.available_size().x - trunk_value) / 8.;
                 let collection_text = if collection_text.len() as f32 >= allowed_letters {
                     &format!(
                         "{}...",

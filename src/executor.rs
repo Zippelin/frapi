@@ -1,6 +1,6 @@
 /// Executro engine for reqeusting or keep sessions for requests
 use std::{
-    fmt::Debug,
+    fmt::{Debug, Display},
     fs,
     sync::{Arc, Mutex},
     time::Duration,
@@ -55,6 +55,16 @@ pub enum State {
     FREE,
     BUSY,
     CONNECTED,
+}
+
+impl Display for State {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            State::FREE => write!(f, "Free"),
+            State::BUSY => write!(f, "Busy"),
+            State::CONNECTED => write!(f, "Connected"),
+        }
+    }
 }
 
 /// Message for queue between main thread and executor thread

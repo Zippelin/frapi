@@ -2,8 +2,8 @@ use std::{path::PathBuf, process::exit, sync::Arc};
 
 use egui::{
     containers::menu::MenuButton, style::Selection, vec2, Align, Button, Context, CornerRadius,
-    Frame, Key, Label, Layout, Margin, MenuBar, Pos2, RichText, Stroke, TextEdit, TopBottomPanel,
-    Ui, Visuals, WidgetText, Window,
+    Frame, Key, Label, Layout, Margin, MenuBar, Pos2, RichText, Sense, Stroke, TextEdit,
+    TopBottomPanel, Ui, Visuals, WidgetText, Window,
 };
 use rfd::FileDialog;
 
@@ -65,7 +65,7 @@ impl MainMenu {
             .frame(
                 Frame::new()
                     .fill(states.style.menu_bar().main)
-                    .inner_margin(Margin::same(1)),
+                    .inner_margin(Margin::same(2)),
             )
             .show(ctx, |ui| {
                 MenuBar::new().ui(ui, |ui| {
@@ -255,7 +255,16 @@ impl MainMenu {
                             }
                         },
                     );
+
+                    let space = if states.main_page.selected_entity.is_selected() {
+                        ui.available_width() - 440.
+                    } else {
+                        ui.available_width() - 300.
+                    };
+                    ui.add_space(space);
                     self.update_search_and_new(ctx, ui, states);
+
+                    self.update_chancel_save(ui, states);
                 });
             });
 
@@ -334,49 +343,78 @@ impl MainMenu {
             });
     }
 
-    /// Draw Search and New Panel
-    fn update_search_and_new(&self, ctx: &Context, ui: &mut Ui, states: &mut States) {
+    fn update_chancel_save(&self, ui: &mut Ui, states: &mut States) {
+        if !states.main_page.selected_entity.is_selected() {
+            return;
+        }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            // Add space in the end
-            // ui.add_space(10.);
-            ui.style_mut().spacing.item_spacing = vec2(0., 0.);
-            self.style(ui, states);
+            let entity_is_changed = states.main_page.entity_is_changed();
+
+            ui.style_mut().spacing.button_padding = vec2(10., 10.);
             if ui
                 .add(
-                    Button::new("X")
-                        .corner_radius(CornerRadius::ZERO)
-                        .fill(states.style.menu_bar().weak)
-                        .stroke(Stroke::default()),
+                    Button::new(WidgetText::RichText(Arc::new(
+                        RichText::new("cancel")
+                            .color(if entity_is_changed {
+                                states.style.text_color().strong
+                            } else {
+                                states.style.text_color().weak
+                            })
+                            .size(13.)
+                            .monospace(),
+                    )))
+                    .sense(if entity_is_changed {
+                        Sense::click()
+                    } else {
+                        Sense::empty()
+                    })
+                    .fill(if entity_is_changed {
+                        states.style.color_danger()
+                    } else {
+                        states.style.menu_bar().weak
+                    }),
                 )
                 .clicked()
             {
-                states.main_page.drop_filter();
-            }
+                states.main_page.cancel_changes_of_selected_entity();
+            };
+            if ui
+                .add(
+                    Button::new(WidgetText::RichText(Arc::new(
+                        RichText::new("save")
+                            .color(if entity_is_changed {
+                                states.style.text_color().strong
+                            } else {
+                                states.style.text_color().weak
+                            })
+                            .monospace()
+                            .size(13.),
+                    )))
+                    .sense(if entity_is_changed {
+                        Sense::click()
+                    } else {
+                        Sense::empty()
+                    })
+                    .fill(if entity_is_changed {
+                        states.style.color_success()
+                    } else {
+                        states.style.menu_bar().weak
+                    }),
+                )
+                .clicked()
+            {
+                states.save_selected(None);
+            };
+        });
+    }
 
+    /// Draw Search and New Panel
+    fn update_search_and_new(&self, ctx: &Context, ui: &mut Ui, states: &mut States) {
+        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             // Color of textedit
             ui.style_mut().visuals.extreme_bg_color = states.style.menu_bar().main;
             ui.style_mut().visuals.window_corner_radius = CornerRadius::ZERO;
 
-            let filter_textedit = TextEdit::singleline(&mut states.main_page.filter_text)
-                .desired_width(200.)
-                .char_limit(50)
-                .hint_text("search")
-                .text_color(states.style.text_color().weak)
-                .font(states.style.fonts.search_text_edit())
-                .min_size(vec2(200., 27.))
-                .vertical_align(Align::Center)
-                .frame(false);
-
-            let filter_textedit_response = Frame::new()
-                .fill(states.style.menu_bar().weak)
-                .inner_margin(3)
-                .show(ui, |ui| ui.add(filter_textedit))
-                .inner;
-            if filter_textedit_response.lost_focus() && ctx.input(|i| i.key_pressed(Key::Enter)) {
-                states.main_page.apply_filter();
-            };
-
-            ui.add_space(5.);
             let mut new_btn_menu = MenuButton::new("New");
             new_btn_menu.button = new_btn_menu
                 .button
@@ -424,6 +462,43 @@ impl MainMenu {
                     states.main_page.drop_filter();
                 };
             });
+
+            ui.add_space(5.);
+
+            ui.style_mut().spacing.item_spacing = vec2(0., 0.);
+
+            self.style(ui, states);
+
+            let filter_textedit = TextEdit::singleline(&mut states.main_page.filter_text)
+                .desired_width(200.)
+                .char_limit(50)
+                .hint_text("search")
+                .text_color(states.style.text_color().weak)
+                .font(states.style.fonts.search_text_edit())
+                .min_size(vec2(200., 27.))
+                .vertical_align(Align::Center)
+                .frame(false);
+
+            let filter_textedit_response = Frame::new()
+                .fill(states.style.menu_bar().weak)
+                .inner_margin(3)
+                .show(ui, |ui| ui.add(filter_textedit))
+                .inner;
+            if filter_textedit_response.lost_focus() && ctx.input(|i| i.key_pressed(Key::Enter)) {
+                states.main_page.apply_filter();
+            };
+
+            if ui
+                .add(
+                    Button::new("X")
+                        .corner_radius(CornerRadius::ZERO)
+                        .fill(states.style.menu_bar().weak)
+                        .stroke(Stroke::default()),
+                )
+                .clicked()
+            {
+                states.main_page.drop_filter();
+            }
         });
     }
 }
