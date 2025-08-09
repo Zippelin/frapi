@@ -10,6 +10,8 @@ pub struct Collection {
     pub id: String,
     // mark if entity was changed somehow, excluding reqeust delete/add
     pub is_changed: bool,
+    /// mark if hovered by mouse
+    pub is_hovered: bool,
     /// original collection data, before save
     pub original: CollectionData,
     /// draft collection data, currently alloweed for edit
@@ -33,6 +35,7 @@ impl From<&CollectionSettings> for Collection {
         Self {
             id: value.id.clone(),
             is_changed: false,
+            is_hovered: false,
             original,
             draft,
             requests,
@@ -46,6 +49,7 @@ impl Collection {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
             is_changed: false,
+            is_hovered: false,
             original: CollectionData::default(),
             draft: CollectionData::default(),
             requests: vec![],

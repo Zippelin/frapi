@@ -30,6 +30,8 @@ pub struct Request {
     pub id: String,
     // mark if entity was changed somehow, excluding responses
     pub is_changed: bool,
+    /// mark if hovered by mouse
+    pub is_hovered: bool,
     /// original request data, before save
     pub original: RequestData,
     /// draft request data, currently alloweed for edit
@@ -68,6 +70,7 @@ impl From<&RequestSettings> for Request {
         Self {
             id: value.id.clone(),
             is_changed: false,
+            is_hovered: false,
             original,
             draft,
             responses,
@@ -95,6 +98,7 @@ impl Request {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
             is_changed: false,
+            is_hovered: false,
             original: RequestData::default(),
             draft: RequestData::default(),
             responses,

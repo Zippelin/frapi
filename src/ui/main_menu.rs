@@ -27,28 +27,25 @@ impl MainMenu {
     // Settings Styles
     fn style(&self, ui: &mut Ui, states: &States) {
         // Settings Hover colors of Root menu buttons
-        ui.style_mut().visuals.widgets.hovered.weak_bg_fill = states.style.color_details_panel();
+        ui.style_mut().visuals.widgets.hovered.weak_bg_fill = states.style.menu_bar().weak;
 
         // Setting color on mouse down
-        ui.style_mut().visuals.widgets.active.weak_bg_fill =
-            states.style.color_details_panel().linear_multiply(0.5);
+        ui.style_mut().visuals.widgets.active.weak_bg_fill = states.style.menu_bar().strong;
 
         // Settings Opened menu color
-        ui.style_mut().visuals.widgets.open.weak_bg_fill = states.style.color_details_panel();
-
-        // ui.style_mut().visuals.menu_corner_radius = CornerRadius::ZERO;
+        ui.style_mut().visuals.widgets.open.weak_bg_fill = states.style.menu_bar().weak;
 
         // Padding for buttons
         ui.style_mut().spacing.button_padding = vec2(10., 10.);
 
         // Settings Selected bg color
         let mut selection = Selection::default();
-        selection.bg_fill = states.style.color_details_panel();
+        selection.bg_fill = states.style.menu_bar().strong;
 
         // Adding Frame Color
         ui.ctx().set_visuals(Visuals {
             menu_corner_radius: CornerRadius::ZERO,
-            window_fill: states.style.color_menu_bar(),
+            window_fill: states.style.menu_bar().main,
             selection,
             ..ui.visuals().clone()
         });
@@ -56,16 +53,20 @@ impl MainMenu {
 
     fn panel_shadow(&self, ctx: &Context, states: &mut States) {
         TopBottomPanel::top("top-panle-shadow")
-            .exact_height(10.)
-            .show_separator_line(false)
-            .frame(Frame::new().fill(states.style.color_details_panel()))
+            .exact_height(5.)
+            .show_separator_line(true)
+            .frame(Frame::new().fill(states.style.menu_bar().shadow))
             .show(ctx, |_| {});
     }
 
     pub fn update(&mut self, ctx: &Context, states: &mut States) {
         TopBottomPanel::top("main_menubar")
             .show_separator_line(false)
-            .frame(Frame::new().fill(states.style.color_menu_bar()))
+            .frame(
+                Frame::new()
+                    .fill(states.style.menu_bar().main)
+                    .inner_margin(Margin::same(1)),
+            )
             .show(ctx, |ui| {
                 MenuBar::new().ui(ui, |ui| {
                     self.style(ui, states);
@@ -75,7 +76,7 @@ impl MainMenu {
                             .style
                             .fonts
                             .menu_text("File")
-                            .color(states.style.color_text_color()),
+                            .color(states.style.text_color().main),
                         |ui| {
                             self.style(ui, states);
 
@@ -85,7 +86,7 @@ impl MainMenu {
                                         .style
                                         .fonts
                                         .menu_text("Save All               Ctrl+Shift+S")
-                                        .color(states.style.color_text_color()),
+                                        .color(states.style.text_color().main),
                                 )
                                 .clicked()
                             {
@@ -98,7 +99,7 @@ impl MainMenu {
                                         .style
                                         .fonts
                                         .menu_text("Save Selected          Ctrl+S")
-                                        .color(states.style.color_text_color()),
+                                        .color(states.style.text_color().main),
                                 )
                                 .clicked()
                             {
@@ -110,7 +111,7 @@ impl MainMenu {
                                     .style
                                     .fonts
                                     .menu_text("Export / Import")
-                                    .color(states.style.color_text_color()),
+                                    .color(states.style.text_color().main),
                                 |ui| {
                                     self.style(ui, states);
 
@@ -120,7 +121,7 @@ impl MainMenu {
                                                 .style
                                                 .fonts
                                                 .menu_text("Export Settings To...")
-                                                .color(states.style.color_text_color()),
+                                                .color(states.style.text_color().main),
                                         )
                                         .clicked()
                                     {
@@ -133,7 +134,7 @@ impl MainMenu {
                                                 .style
                                                 .fonts
                                                 .menu_text("Import Settings From...")
-                                                .color(states.style.color_text_color()),
+                                                .color(states.style.text_color().main),
                                         )
                                         .clicked()
                                     {
@@ -158,7 +159,7 @@ impl MainMenu {
                                         .style
                                         .fonts
                                         .menu_text("Exit             ")
-                                        .color(states.style.color_text_color()),
+                                        .color(states.style.text_color().main),
                                 )
                                 .clicked()
                             {
@@ -172,7 +173,7 @@ impl MainMenu {
                             .style
                             .fonts
                             .menu_text("Options")
-                            .color(states.style.color_text_color()),
+                            .color(states.style.text_color().main),
                         |ui| {
                             self.style(ui, states);
 
@@ -181,7 +182,7 @@ impl MainMenu {
                                     .style
                                     .fonts
                                     .menu_text("Settings")
-                                    .color(states.style.color_text_color()),
+                                    .color(states.style.text_color().main),
                                 |ui| {
                                     self.style(ui, states);
 
@@ -190,7 +191,7 @@ impl MainMenu {
                                             .style
                                             .fonts
                                             .menu_text("Theme")
-                                            .color(states.style.color_text_color()),
+                                            .color(states.style.text_color().main),
                                         |ui| {
                                             self.style(ui, states);
 
@@ -201,7 +202,7 @@ impl MainMenu {
                                                             .style
                                                             .fonts
                                                             .menu_text("Light")
-                                                            .color(states.style.color_text_color()),
+                                                            .color(states.style.text_color().main),
                                                     )
                                                     .selected(!states.style.is_dark_theme()),
                                                 )
@@ -216,7 +217,7 @@ impl MainMenu {
                                                             .style
                                                             .fonts
                                                             .menu_text("Dark")
-                                                            .color(states.style.color_text_color()),
+                                                            .color(states.style.text_color().main),
                                                     )
                                                     .selected(states.style.is_dark_theme()),
                                                 )
@@ -236,7 +237,7 @@ impl MainMenu {
                             .style
                             .fonts
                             .menu_text("About")
-                            .color(states.style.color_text_color()),
+                            .color(states.style.text_color().main),
                         |ui| {
                             self.style(ui, states);
 
@@ -246,7 +247,7 @@ impl MainMenu {
                                         .style
                                         .fonts
                                         .menu_text("About Frapi   ")
-                                        .color(states.style.color_text_color()),
+                                        .color(states.style.text_color().main),
                                 )
                                 .clicked()
                             {
@@ -333,18 +334,18 @@ impl MainMenu {
             });
     }
 
+    /// Draw Search and New Panel
     fn update_search_and_new(&self, ctx: &Context, ui: &mut Ui, states: &mut States) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             // Add space in the end
-            ui.add_space(10.);
-            ui.style_mut().spacing.item_spacing = vec2(5., 0.);
-            // ui.style_mut().spacing.button_padding = vec2(6., 1.);
+            // ui.add_space(10.);
+            ui.style_mut().spacing.item_spacing = vec2(0., 0.);
             self.style(ui, states);
             if ui
                 .add(
                     Button::new("X")
                         .corner_radius(CornerRadius::ZERO)
-                        .fill(states.style.color_menu_bar())
+                        .fill(states.style.menu_bar().weak)
                         .stroke(Stroke::default()),
                 )
                 .clicked()
@@ -353,21 +354,21 @@ impl MainMenu {
             }
 
             // Color of textedit
-            ui.style_mut().visuals.extreme_bg_color = states.style.color_details_panel();
+            ui.style_mut().visuals.extreme_bg_color = states.style.menu_bar().main;
             ui.style_mut().visuals.window_corner_radius = CornerRadius::ZERO;
 
             let filter_textedit = TextEdit::singleline(&mut states.main_page.filter_text)
                 .desired_width(200.)
                 .char_limit(50)
                 .hint_text("search")
-                .text_color(states.style.color_text_color().linear_multiply(0.5))
+                .text_color(states.style.text_color().weak)
                 .font(states.style.fonts.search_text_edit())
                 .min_size(vec2(200., 27.))
                 .vertical_align(Align::Center)
                 .frame(false);
 
             let filter_textedit_response = Frame::new()
-                .fill(states.style.color_details_panel().linear_multiply(0.5))
+                .fill(states.style.menu_bar().weak)
                 .inner_margin(3)
                 .show(ui, |ui| ui.add(filter_textedit))
                 .inner;
@@ -375,10 +376,11 @@ impl MainMenu {
                 states.main_page.apply_filter();
             };
 
+            ui.add_space(5.);
             let mut new_btn_menu = MenuButton::new("New");
             new_btn_menu.button = new_btn_menu
                 .button
-                .fill(states.style.color_details_panel().linear_multiply(0.5))
+                .fill(states.style.menu_bar().weak)
                 .corner_radius(CornerRadius::ZERO);
 
             new_btn_menu.ui(ui, |ui| {
@@ -389,7 +391,7 @@ impl MainMenu {
                             .style
                             .fonts
                             .menu_text("Request")
-                            .color(states.style.color_text_color()),
+                            .color(states.style.text_color().main),
                     )
                     .clicked()
                 {
@@ -410,7 +412,7 @@ impl MainMenu {
                             .style
                             .fonts
                             .menu_text("Collection")
-                            .color(states.style.color_text_color()),
+                            .color(states.style.text_color().main),
                     )
                     .clicked()
                 {

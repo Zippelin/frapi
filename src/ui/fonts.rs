@@ -28,6 +28,7 @@ impl Fonts {
         }
     }
 
+    // ++
     pub fn search_text_edit(&self) -> FontSelection {
         FontSelection::FontId(FontId {
             size: 16.,
@@ -79,8 +80,9 @@ impl Fonts {
         FontSelection::FontId(self.small_textedit.clone())
     }
 
+    // ++
     pub fn menu_text(&self, text: &str) -> RichText {
-        RichText::new(text).monospace().strong()
+        RichText::new(text).monospace().strong().size(14.)
     }
 
     pub fn label_text(&self, text: &str) -> RichText {

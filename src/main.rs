@@ -53,6 +53,7 @@ impl Frapi {
 impl App for Frapi {
     fn update(&mut self, ctx: &Context, frame: &mut Frame) {
         let _ = frame;
+        egui_extras::install_image_loaders(ctx);
         self.ui.update(ctx);
     }
 }

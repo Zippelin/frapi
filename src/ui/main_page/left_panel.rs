@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use egui::{
-    text::LayoutJob, vec2, Align, Button, CentralPanel, Color32, Context, CornerRadius, FontFamily,
-    FontId, Frame, Label, Layout, Margin, Rect, Response, RichText, ScrollArea, Sense, SidePanel,
-    Stroke, TextFormat, TextWrapMode, Ui, WidgetText,
+    text::LayoutJob, vec2, Align, Button, Context, CornerRadius, FontFamily, FontId, Frame,
+    ImageButton, Layout, Margin, Rect, Response, RichText, ScrollArea, Sense, SidePanel,
+    TextFormat, Ui, WidgetText,
 };
 
 use crate::{
@@ -31,39 +31,38 @@ impl LeftPanel {
         SidePanel::left("left")
             .default_width(200.)
             .width_range(200.0..=300.)
-            .frame(Frame::new().fill(states.style.color_menu_bar()))
+            .frame(Frame::new().fill(states.style.left_panel().main))
             .show_separator_line(false)
             .resizable(true)
             .show(ctx, |ui| {
                 // Ivisible separator, to store resize
                 Frame::new()
-                    .fill(states.style.color_menu_bar())
-                    .inner_margin(Margin::same(1))
+                    .fill(states.style.left_panel().main)
                     .show(ui, |ui| {
                         ui.style_mut().visuals.widgets.noninteractive.bg_stroke =
-                            (0.5, states.style.color_menu_bar()).into();
+                            (0.5, states.style.left_panel().main).into();
                         ui.separator();
                     });
                 // Entities list
-                ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
-                    ui.style_mut().spacing.scroll.bar_outer_margin = 2.;
+                // ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
+                ui.style_mut().spacing.scroll.bar_outer_margin = 2.;
 
-                    ScrollArea::vertical()
-                        .max_height(ui.available_height() - 10.)
-                        .show(ui, |ui| {
-                            for i in states.main_page.filtered_entities.root_entities_idxs() {
-                                VisualEntity::new().update(ui, i, states, &mut self.time_elapsed);
-                            }
-                        });
-                });
+                ScrollArea::vertical()
+                    .max_height(ui.available_height() - 10.)
+                    .show(ui, |ui| {
+                        for i in states.main_page.filtered_entities.root_entities_idxs() {
+                            VisualEntity::new().update(ui, i, states, &mut self.time_elapsed);
+                        }
+                    });
+                // });
             });
 
-        // CentralPanel::default()
-        //     .
-        //     .resizable(false)
-        //     .show_separator_line(false)
-        //     .frame(Frame::new().fill(states.style.color_menu_bar()))
-        //     .show(ctx, |ui| {});
+        SidePanel::left("left-separator")
+            .exact_width(5.)
+            .resizable(false)
+            .show_separator_line(true)
+            .frame(Frame::new().fill(states.style.left_panel().shadow))
+            .show(ctx, |_| {});
     }
 }
 
@@ -102,14 +101,18 @@ impl VisualEntity {
             &states.style,
         );
 
-        let (fold_btn_resp, folder_btn_resp, delete_btn_resp) = self.update_collection_item(
-            ui,
-            collection.is_folded,
-            is_selected,
-            collection.is_changed,
-            &collection.draft.name,
-            states.style.clone(),
-        );
+        let (fold_btn_resp, folder_btn_resp, delete_btn_resp, frame_response) = self
+            .update_collection_item(
+                ui,
+                collection.is_folded,
+                is_selected,
+                collection.is_changed,
+                &collection.is_hovered,
+                &collection.draft.name,
+                states.style.clone(),
+            );
+
+        collection.is_hovered = frame_response.contains_pointer();
 
         if fold_btn_resp.clicked() {
             collection.is_folded = !collection.is_folded;
@@ -150,12 +153,15 @@ impl VisualEntity {
         if folder_btn_resp.double_clicked() {
             collection.is_folded = !collection.is_folded;
         };
-        if delete_btn_resp.clicked() {
-            states
-                .main_page
-                .deletion_entity
-                .select_collection(collection_idx);
-        };
+
+        if let Some(delete_btn_resp) = delete_btn_resp {
+            if delete_btn_resp.clicked() {
+                states
+                    .main_page
+                    .deletion_entity
+                    .select_collection(collection_idx);
+            };
+        }
 
         self.update_collection_content(ui, collection_idx, states);
     }
@@ -185,12 +191,11 @@ impl VisualEntity {
         if requests_idxs.len() == 0 {
             let empty_space_button = Button::selectable(
                 false,
-                RichText::new("no items").color(states.style.color_light()),
+                RichText::new("no items").color(states.style.text_color().weak),
             )
             .min_size(vec2(ui.available_width() - 30., 15.))
             .corner_radius(CornerRadius::ZERO)
             .sense(Sense::click_and_drag())
-            .image_tint_follows_text_color(true)
             .sense(Sense::DRAG);
 
             self.update_drop_target(
@@ -204,7 +209,7 @@ impl VisualEntity {
             );
 
             let empty_space_button = Frame::new()
-                .fill(states.style.color_secondary())
+                .fill(states.style.left_panel().main)
                 .show(ui, |ui| {
                     ui.with_layout(Layout::top_down_justified(Align::Center), |ui| {
                         ui.add(empty_space_button)
@@ -222,16 +227,16 @@ impl VisualEntity {
         }
 
         Frame::new()
-            .fill(states.style.color_secondary())
+            .fill(states.style.left_panel().main)
             .show(ui, |ui| {
-                ui.indent(format!("collection-{}-reqeusts", collection_idx), |ui| {
+                ui.indent(format!("collection-{}-requests", collection_idx), |ui| {
                     for request_idx in requests_idxs {
                         let is_selected = states
                             .main_page
                             .selected_entity
                             .request_is_selected(Some(collection_idx), request_idx);
 
-                        let request = &collection.requests[request_idx];
+                        let request = &mut collection.requests[request_idx];
 
                         self.update_drop_target(
                             ui,
@@ -243,16 +248,20 @@ impl VisualEntity {
                             &states.style,
                         );
 
-                        let (request_btn_resp, request_delete_resp) = self.update_request_item(
-                            ui,
-                            &request.draft.name,
-                            &request.draft.method,
-                            &request.draft.protocol,
-                            request.is_changed,
-                            is_selected,
-                            true,
-                            states.style.clone(),
-                        );
+                        let (request_btn_resp, request_delete_resp, frame_response) = self
+                            .update_request_item(
+                                ui,
+                                &request.draft.name,
+                                &request.draft.method,
+                                &request.draft.protocol,
+                                request.is_changed,
+                                is_selected,
+                                true,
+                                &request.is_hovered,
+                                states.style.clone(),
+                            );
+
+                        request.is_hovered = frame_response.contains_pointer();
 
                         if request_btn_resp.drag_started() {
                             states
@@ -276,11 +285,14 @@ impl VisualEntity {
                                 .selected_entity
                                 .select_request(Some(collection_idx), request_idx);
                         };
-                        if request_delete_resp.clicked() {
-                            states
-                                .main_page
-                                .deletion_entity
-                                .select_request(Some(collection_idx), request_idx);
+
+                        if let Some(request_delete_resp) = request_delete_resp {
+                            if request_delete_resp.clicked() {
+                                states
+                                    .main_page
+                                    .deletion_entity
+                                    .select_request(Some(collection_idx), request_idx);
+                            }
                         }
                     }
                 });
@@ -310,7 +322,7 @@ impl VisualEntity {
             &states.style,
         );
 
-        let (request_btn_resp, request_delete_resp) = self.update_request_item(
+        let (request_btn_resp, request_delete_resp, frame_response) = self.update_request_item(
             ui,
             &request.draft.name,
             &request.draft.method,
@@ -318,8 +330,11 @@ impl VisualEntity {
             request.is_changed,
             is_selected,
             false,
+            &request.is_hovered,
             states.style.clone(),
         );
+
+        request.is_hovered = frame_response.contains_pointer();
 
         // Settings dragged item
         if request_btn_resp.drag_started() {
@@ -329,7 +344,7 @@ impl VisualEntity {
                 .set_dragged(None, Some(request_idx));
         }
 
-        // If DDragged setting this entity as drop target
+        // If Dragged setting this entity as drop target
         if request_btn_resp.contains_pointer() && states.main_page.dnd_data.is_dragged() {
             states
                 .main_page
@@ -344,11 +359,13 @@ impl VisualEntity {
                 .select_request(None, request_idx);
         }
 
-        if request_delete_resp.clicked() {
-            states
-                .main_page
-                .deletion_entity
-                .select_request(None, request_idx);
+        if let Some(request_delete_resp) = request_delete_resp {
+            if request_delete_resp.clicked() {
+                states
+                    .main_page
+                    .deletion_entity
+                    .select_request(None, request_idx);
+            }
         }
     }
 
@@ -372,7 +389,7 @@ impl VisualEntity {
     }
 
     /// Draw request  item
-    /// Return tuplet: (folder_btn, delete_btn) of responses
+    /// Return tuplet: (folder_btn, Option<delete_btn>, frame_resp) of responses
     fn update_request_item(
         &self,
         ui: &mut Ui,
@@ -382,16 +399,13 @@ impl VisualEntity {
         is_changed: bool,
         is_selected: bool,
         is_nested: bool,
+        is_hovered: &bool,
         style: Style,
-    ) -> (Response, Response) {
-        ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
+    ) -> (Response, Option<Response>, Response) {
+        ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
             ui.horizontal(|ui| {
-                ui.style_mut().spacing.item_spacing = vec2(0., 0.);
-                ui.style_mut().spacing.button_padding = vec2(5., 12.);
-                let request_details_text = self.get_request_details_text(method, protocol, &style);
-
                 // Truncatet name so layout wont break cos of overflow
-                let allowed_letters = (ui.available_size().x - 60.) / 8.5;
+                let allowed_letters = (ui.available_size().x - 40.) / 8.5;
                 let request_text = if request_text.len() as f32 >= allowed_letters {
                     &format!(
                         "{}...",
@@ -401,45 +415,73 @@ impl VisualEntity {
                     request_text
                 };
 
-                let request_text =
-                    self.get_request_text(is_changed, request_text, is_nested, &style);
-
-                Frame::new()
-                    .inner_margin(Margin::symmetric(5, 9))
-                    .fill(style.color_menu_bar())
-                    .show(ui, |ui| {
-                        ui.add_sized(
-                            vec2(20., ui.available_height()),
-                            Label::new(request_details_text)
-                                .selectable(false)
-                                .halign(Align::RIGHT),
-                        )
-                    });
-                // Separate layout so inner text could align left
-                let request_btn_response = ui
-                    .with_layout(Layout::top_down(Align::LEFT), |ui| {
-                        // Button selectable of collection
-                        let request_btn = Button::selectable(is_selected, request_text)
-                            .min_size(vec2(ui.available_width() - 30., 15.))
-                            .corner_radius(CornerRadius::ZERO)
-                            .sense(Sense::click_and_drag())
-                            .image_tint_follows_text_color(true);
-
-                        ui.add(request_btn)
-                    })
-                    .inner;
-
-                ui.style_mut().spacing.button_padding = vec2(5., 8.);
-                // Delete Button
-                let delete_btn_response = ui.add(
-                    Button::new(WidgetText::RichText(Arc::new(
-                        RichText::new(Icon::delete()).strong().color(Color32::WHITE),
-                    )))
-                    .fill(style.color_danger())
-                    .corner_radius(CornerRadius::ZERO),
+                let request_text = self.get_request_text(
+                    is_changed,
+                    request_text,
+                    method,
+                    protocol,
+                    is_nested,
+                    &style,
                 );
 
-                return (request_btn_response, delete_btn_response);
+                let item_color;
+                if *is_hovered && !is_selected {
+                    item_color = style.left_panel().weak
+                } else if !is_selected {
+                    item_color = style.left_panel().main
+                } else {
+                    item_color = style.left_panel().weak
+                };
+
+                let frame_response = Frame::new()
+                    .fill(item_color)
+                    .outer_margin(Margin::same(2))
+                    .inner_margin(Margin::symmetric(5, 0))
+                    .show(ui, |ui| {
+                        let request_btn_response = ui
+                            .with_layout(Layout::top_down(Align::LEFT), |ui| {
+                                let btn_width = if *is_hovered {
+                                    ui.available_width() - 25.
+                                } else {
+                                    ui.available_width()
+                                };
+                                ui.add(
+                                    Button::selectable(is_selected, request_text)
+                                        .min_size(vec2(btn_width, 50.))
+                                        .corner_radius(CornerRadius::ZERO)
+                                        .sense(Sense::click_and_drag())
+                                        .frame(false),
+                                )
+                            })
+                            .inner;
+
+                        let delete_btn_response;
+                        if *is_hovered {
+                            delete_btn_response = Some(
+                                ui.add_sized(
+                                    vec2(25., 18.),
+                                    ImageButton::new(if style.is_dark_theme() {
+                                        Icon::trash_white()
+                                    } else {
+                                        Icon::trash_black()
+                                    })
+                                    .frame(false),
+                                ),
+                            );
+                        } else {
+                            delete_btn_response = None
+                        }
+
+                        (request_btn_response, delete_btn_response)
+                    });
+
+                let (request_btn_response, delete_btn_response) = frame_response.inner;
+
+                return (
+                    request_btn_response,
+                    delete_btn_response,
+                    frame_response.response,
+                );
             })
         })
         .inner
@@ -447,108 +489,135 @@ impl VisualEntity {
     }
 
     /// Draw collection folder item
-    /// Return tuplet: (fold_btn, folder_btn, delete_btn) of responses
+    /// Return tuplet: (fold_btn, folder_btn, Option<delete_btn>, frame_resp) of responses
     fn update_collection_item(
         &self,
         ui: &mut Ui,
         is_folded: bool,
         is_selected: bool,
         is_changed: bool,
+        is_hovered: &bool,
         collection_text: &String,
         style: Style,
-    ) -> (Response, Response, Response) {
-        ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
-            let result = ui
-                .horizontal(|ui| {
-                    ui.style_mut().spacing.item_spacing = vec2(0., 0.);
-                    ui.style_mut().spacing.button_padding = vec2(5., 8.);
+    ) -> (Response, Response, Option<Response>, Response) {
+        ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
+            ui.horizontal(|ui| {
+                // Truncatet name so layout wont break cos of overflow
+                let allowed_letters = (ui.available_size().x - 40.) / 8.;
+                let collection_text = if collection_text.len() as f32 >= allowed_letters {
+                    &format!(
+                        "{}...",
+                        collection_text.split_at(allowed_letters as usize - 5).0
+                    )
+                } else {
+                    collection_text
+                };
 
-                    // Folding Button
-                    let fold_btn_response = ui.add(
-                        Button::new(if is_folded {
-                            WidgetText::RichText(Arc::new(RichText::new(Icon::triangle_right())))
-                                .monospace()
-                        } else {
-                            WidgetText::RichText(Arc::new(RichText::new(Icon::triangle_bottom())))
-                                .monospace()
-                        })
-                        .fill(style.color_main())
-                        .corner_radius(CornerRadius::ZERO),
-                    );
+                let item_color;
+                if *is_hovered && !is_selected {
+                    item_color = style.left_panel().weak
+                } else if !is_selected {
+                    item_color = style.left_panel().main
+                } else {
+                    item_color = style.left_panel().weak
+                };
 
-                    ui.style_mut().spacing.button_padding = vec2(5., 7.);
-
-                    // Truncatet name so layout wont break cos of overflow
-                    let allowed_letters = (ui.available_size().x - 60.) / 8.;
-                    let collection_text = if collection_text.len() as f32 >= allowed_letters {
-                        &format!(
-                            "{}...",
-                            collection_text.split_at(allowed_letters as usize - 5).0
-                        )
-                    } else {
-                        collection_text
-                    };
-
-                    let collection_folder_response = ui
-                        .with_layout(Layout::top_down(Align::LEFT), |ui| {
-                            // Button selectable of collection
-                            let collection_folder = Button::selectable(
-                                is_selected,
-                                self.get_collection_text(is_changed, &collection_text, &style),
-                            )
-                            .corner_radius(CornerRadius::ZERO)
-                            .min_size(vec2(ui.available_size().x - 30., 15.))
-                            .wrap_mode(TextWrapMode::Truncate)
-                            .sense(Sense::click_and_drag());
-
-                            let collection_folder_response = ui.add(collection_folder);
-                            return collection_folder_response;
-                        })
-                        .inner;
-
-                    // Delete Button
-                    let delete_btn_response = ui.add(
-                        Button::new(WidgetText::RichText(Arc::new(
-                            RichText::new(Icon::delete()).strong().color(Color32::WHITE),
-                        )))
-                        .fill(style.color_danger())
-                        .corner_radius(CornerRadius::ZERO),
-                    );
-
-                    return (
-                        fold_btn_response,
-                        collection_folder_response,
-                        delete_btn_response,
-                    );
-                })
-                .inner;
-
-            // If Collection unfolded draw shadow-like separator
-            if !is_folded {
-                ui.style_mut().spacing.item_spacing = vec2(0., 0.);
-
-                let color = Color32::BLACK.linear_multiply(0.2);
-
-                Frame::new()
-                    .outer_margin(Margin::same(1))
-                    .fill(color)
+                let frame_response = Frame::new()
+                    .fill(item_color)
+                    .inner_margin(Margin::symmetric(5, 0))
+                    .outer_margin(Margin::same(2))
                     .show(ui, |ui| {
-                        ui.style_mut().visuals.widgets.noninteractive.bg_stroke =
-                            Stroke::new(0., color);
-                        ui.separator();
-                    });
-            }
+                        // Folding Button
+                        let fold_btn_response = ui.add(
+                            Button::new(if is_folded {
+                                WidgetText::RichText(Arc::new(
+                                    RichText::new(Icon::triangle_right()),
+                                ))
+                                .monospace()
+                            } else {
+                                WidgetText::RichText(Arc::new(RichText::new(
+                                    Icon::triangle_bottom(),
+                                )))
+                                .monospace()
+                            })
+                            .fill(style.left_panel().main)
+                            .corner_radius(CornerRadius::ZERO)
+                            .min_size(vec2(20., 50.))
+                            .frame(false),
+                        );
 
-            result
+                        let btn_width = if *is_hovered {
+                            ui.available_width() - 25.
+                        } else {
+                            ui.available_width()
+                        };
+
+                        // Main Button
+                        let collection_folder_response = ui
+                            .with_layout(Layout::top_down(Align::LEFT), |ui| {
+                                // Button selectable of collection
+                                let collection_folder = Button::selectable(
+                                    is_selected,
+                                    self.get_collection_text(is_changed, &collection_text, &style),
+                                )
+                                .corner_radius(CornerRadius::ZERO)
+                                .min_size(vec2(btn_width, 50.))
+                                .sense(Sense::click_and_drag())
+                                .frame(false);
+
+                                let collection_folder_response = ui.add(collection_folder);
+                                return collection_folder_response;
+                            })
+                            .inner;
+
+                        // Delete Button
+                        let delete_btn_response;
+
+                        if *is_hovered {
+                            delete_btn_response = Some(
+                                ui.add_sized(
+                                    vec2(25., 18.),
+                                    ImageButton::new(if style.is_dark_theme() {
+                                        Icon::trash_white()
+                                    } else {
+                                        Icon::trash_black()
+                                    })
+                                    .frame(false),
+                                ),
+                            )
+                        } else {
+                            delete_btn_response = None
+                        };
+
+                        (
+                            fold_btn_response,
+                            collection_folder_response,
+                            delete_btn_response,
+                        )
+                    });
+
+                let (fold_btn_response, collection_folder_response, delete_btn_response) =
+                    frame_response.inner;
+                return (
+                    fold_btn_response,
+                    collection_folder_response,
+                    delete_btn_response,
+                    frame_response.response,
+                );
+            })
+            .inner
         })
         .inner
     }
 
-    /// Painted request details text
-    fn get_request_details_text(
+    /// Painted request item text
+    fn get_request_text(
         &self,
+        is_changed: bool,
+        request_text: &String,
         method: &Method,
         protocol: &Protocol,
+        is_nested: bool,
         style: &Style,
     ) -> LayoutJob {
         let mut job = LayoutJob::default();
@@ -556,10 +625,21 @@ impl VisualEntity {
 
         job.append(
             &format!(
-                "{}\n{}",
+                "{}  {}",
                 protocol.to_string().to_uppercase(),
                 method.to_string().to_uppercase()
             ),
+            0.,
+            TextFormat {
+                color: style.color_success(),
+                font_id: FontId::new(7.0, FontFamily::Monospace),
+
+                ..Default::default()
+            },
+        );
+
+        job.append(
+            "\n",
             0.,
             TextFormat {
                 color: style.color_success(),
@@ -568,18 +648,6 @@ impl VisualEntity {
                 ..Default::default()
             },
         );
-        job
-    }
-
-    /// Painted request item text
-    fn get_request_text(
-        &self,
-        is_changed: bool,
-        request_text: &String,
-        is_nested: bool,
-        style: &Style,
-    ) -> LayoutJob {
-        let mut job = LayoutJob::default();
 
         let request_text = if is_changed {
             &format!("{} *", request_text)
@@ -592,9 +660,9 @@ impl VisualEntity {
             0.,
             TextFormat {
                 color: if is_nested {
-                    style.color_main()
+                    style.text_color().main
                 } else {
-                    style.color_secondary()
+                    style.text_color().main
                 },
                 font_id: FontId::new(13.0, FontFamily::Monospace),
                 ..Default::default()
@@ -622,7 +690,7 @@ impl VisualEntity {
             collection_text,
             5.,
             TextFormat {
-                color: style.color_secondary(),
+                color: style.text_color().main,
                 font_id: FontId::new(13.0, FontFamily::Monospace),
                 ..Default::default()
             },
@@ -631,7 +699,6 @@ impl VisualEntity {
         job
     }
 
-    // TODO: complete drop logic
     fn update_drop(&self, ui: &mut Ui, states: &mut States) {
         if !states.main_page.dnd_data.is_dragged() {
             return;
@@ -665,11 +732,11 @@ impl VisualEntity {
             };
             let mut painter = ui.ctx().layer_painter(topmost_layer_on_pos);
 
-            painter.set_opacity(0.5);
+            painter.set_opacity(0.3);
             painter.rect_filled(
                 Rect::from_center_size(pointer_pos, size),
                 2.0,
-                states.style.color_secondary(),
+                states.style.left_panel().weak,
             );
 
             if let Some(selected_text) = states.main_page.get_dragged_entity_text() {
@@ -678,7 +745,7 @@ impl VisualEntity {
                     egui::Align2::CENTER_CENTER,
                     &selected_text,
                     egui::FontId::default(),
-                    states.style.color_main(),
+                    states.style.text_color().main,
                 );
             }
         }
@@ -697,11 +764,11 @@ impl VisualEntity {
         }
 
         Frame::new()
-            .fill(style.color_menu_bar())
+            .fill(style.left_panel().weak)
             .inner_margin(Margin::same(1))
             .show(ui, |ui| {
                 ui.style_mut().visuals.widgets.noninteractive.bg_stroke =
-                    (0.5, style.color_menu_bar()).into();
+                    (0.2, style.left_panel().weak).into();
                 ui.separator();
             });
     }

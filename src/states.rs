@@ -14,7 +14,10 @@ use crate::{
         Settings,
     },
     states::main_page::{entity::Entity, MainPage},
-    ui::{colors::ThemeColors, fonts::Fonts},
+    ui::{
+        colors::{Palete, ThemeColors},
+        fonts::Fonts,
+    },
 };
 
 pub mod main_page;
@@ -208,10 +211,10 @@ impl Style {
     }
     //
 
-    pub fn color_menu_bar(&self) -> Color32 {
+    pub fn menu_bar(&self) -> &Palete {
         match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.menu_bar,
-            Theme::Dark(theme_colors) => theme_colors.menu_bar,
+            Theme::Light(theme_colors) => &theme_colors.menu_bar,
+            Theme::Dark(theme_colors) => &theme_colors.menu_bar,
         }
     }
     pub fn color_selected_entity(&self) -> Color32 {
@@ -239,10 +242,10 @@ impl Style {
             Theme::Dark(theme_colors) => theme_colors.details_panel,
         }
     }
-    pub fn color_text_color(&self) -> Color32 {
+    pub fn text_color(&self) -> &Palete {
         match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.text_color,
-            Theme::Dark(theme_colors) => theme_colors.text_color,
+            Theme::Light(theme_colors) => &theme_colors.text_color,
+            Theme::Dark(theme_colors) => &theme_colors.text_color,
         }
     }
     //
@@ -251,6 +254,12 @@ impl Style {
         match &self.theme {
             Theme::Light(theme_colors) => theme_colors.main,
             Theme::Dark(theme_colors) => theme_colors.main,
+        }
+    }
+    pub fn left_panel(&self) -> &Palete {
+        match &self.theme {
+            Theme::Light(theme_colors) => &theme_colors.left_panel,
+            Theme::Dark(theme_colors) => &theme_colors.left_panel,
         }
     }
 
