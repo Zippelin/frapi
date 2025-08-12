@@ -409,7 +409,7 @@ impl VisualEntity {
                 let request_text = if request_text.len() as f32 >= allowed_letters {
                     &format!(
                         "{}...",
-                        request_text.split_at(allowed_letters as usize - 5).0
+                        request_text.split_at(allowed_letters as usize - 3).0
                     )
                 } else {
                     request_text
@@ -503,12 +503,12 @@ impl VisualEntity {
         ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
             ui.horizontal(|ui| {
                 // Truncatet name so layout wont break cos of overflow
-                let trunk_value = if *is_hovered { 60. } else { 50. };
+                let trunk_value = if *is_hovered { 75. } else { 50. };
                 let allowed_letters = (ui.available_size().x - trunk_value) / 8.;
                 let collection_text = if collection_text.len() as f32 >= allowed_letters {
                     &format!(
                         "{}...",
-                        collection_text.split_at(allowed_letters as usize - 5).0
+                        collection_text.split_at(allowed_letters as usize - 3).0
                     )
                 } else {
                     collection_text

@@ -1,9 +1,9 @@
 use std::{path::PathBuf, process::exit, sync::Arc};
 
 use egui::{
-    containers::menu::MenuButton, style::Selection, vec2, Align, Button, Context, CornerRadius,
-    Frame, Key, Label, Layout, Margin, MenuBar, Pos2, RichText, Sense, Stroke, TextEdit,
-    TopBottomPanel, Ui, Visuals, WidgetText, Window,
+    containers::menu::MenuButton, style::Selection, vec2, Align, Button, Color32, Context,
+    CornerRadius, Frame, Key, Label, Layout, Margin, MenuBar, Pos2, RichText, Sense, Stroke,
+    TextEdit, TopBottomPanel, Ui, Visuals, WidgetText, Window,
 };
 use rfd::FileDialog;
 
@@ -209,6 +209,7 @@ impl MainMenu {
                                                 .clicked()
                                             {
                                                 states.style.to_light_theme();
+                                                states.save_theme(None);
                                             };
                                             if ui
                                                 .add(
@@ -224,6 +225,7 @@ impl MainMenu {
                                                 .clicked()
                                             {
                                                 states.style.to_dark_theme();
+                                                states.save_theme(None);
                                             };
                                         },
                                     );
@@ -257,11 +259,12 @@ impl MainMenu {
                     );
 
                     let space = if states.main_page.selected_entity.is_selected() {
-                        ui.available_width() - 440.
+                        ui.available_width() - 500.
                     } else {
-                        ui.available_width() - 300.
+                        ui.available_width() - 330.
                     };
                     ui.add_space(space);
+
                     self.update_search_and_new(ctx, ui, states);
 
                     self.update_chancel_save(ui, states);
@@ -348,6 +351,8 @@ impl MainMenu {
             return;
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.add_space(30.);
+
             let entity_is_changed = states.main_page.entity_is_changed();
 
             ui.style_mut().spacing.button_padding = vec2(10., 10.);
@@ -356,7 +361,7 @@ impl MainMenu {
                     Button::new(WidgetText::RichText(Arc::new(
                         RichText::new("cancel")
                             .color(if entity_is_changed {
-                                states.style.text_color().strong
+                                Color32::WHITE
                             } else {
                                 states.style.text_color().weak
                             })
@@ -383,7 +388,7 @@ impl MainMenu {
                     Button::new(WidgetText::RichText(Arc::new(
                         RichText::new("save")
                             .color(if entity_is_changed {
-                                states.style.text_color().strong
+                                Color32::WHITE
                             } else {
                                 states.style.text_color().weak
                             })
@@ -490,10 +495,14 @@ impl MainMenu {
 
             if ui
                 .add(
-                    Button::new("X")
-                        .corner_radius(CornerRadius::ZERO)
-                        .fill(states.style.menu_bar().weak)
-                        .stroke(Stroke::default()),
+                    Button::new(
+                        RichText::new("X")
+                            .color(states.style.text_color().main)
+                            .size(14.),
+                    )
+                    .corner_radius(CornerRadius::ZERO)
+                    .fill(states.style.menu_bar().weak)
+                    .stroke(Stroke::NONE),
                 )
                 .clicked()
             {

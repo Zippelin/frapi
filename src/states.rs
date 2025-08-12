@@ -115,8 +115,18 @@ impl States {
     pub fn save_original(&mut self, save_to_path: Option<PathBuf>) {
         match Settings::from_original(&*self).save(save_to_path) {
             Ok(_) => {
-                self.event_info(&"Settings [original] save complete successful".into());
+                self.event_info(&"Settings Data [original] save complete successful".into());
                 self.on_save_complete();
+            }
+            Err(err) => self.event_error(&err),
+        };
+    }
+
+    /// Saving data with original states. Mostly need for savings on moved entity
+    pub fn save_theme(&mut self, save_to_path: Option<PathBuf>) {
+        match Settings::from_original(&*self).save(save_to_path) {
+            Ok(_) => {
+                self.event_info(&"Settings Theme [original] save complete successful".into());
             }
             Err(err) => self.event_error(&err),
         };
@@ -141,7 +151,7 @@ impl States {
                 request.is_changed = true;
                 self.event_error(&format!("Could not save selected request. Error: {err}"))
             } else {
-                self.event_info(&"Settings [selected] save complete successful".into());
+                self.event_info(&"Settings Data [selected] save complete successful".into());
             }
             return;
         };
@@ -215,6 +225,18 @@ impl Style {
         match &self.theme {
             Theme::Light(theme_colors) => &theme_colors.menu_bar,
             Theme::Dark(theme_colors) => &theme_colors.menu_bar,
+        }
+    }
+    pub fn bottom_panel(&self) -> &Palete {
+        match &self.theme {
+            Theme::Light(theme_colors) => &theme_colors.bottom_panel,
+            Theme::Dark(theme_colors) => &theme_colors.bottom_panel,
+        }
+    }
+    pub fn right_panel(&self) -> &Palete {
+        match &self.theme {
+            Theme::Light(theme_colors) => &theme_colors.right_panel,
+            Theme::Dark(theme_colors) => &theme_colors.right_panel,
         }
     }
     pub fn color_selected_entity(&self) -> Color32 {

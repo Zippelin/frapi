@@ -5,235 +5,24 @@ use crate::{
     settings::Settings,
     states::{
         main_page::{
-            collection::Collection, entity::Entity, filtered_entity::FilteredEntities,
-            request::Request, selected_entity::SelectedEntity,
+            collection::Collection, drag_and_drop::DnDEntity, entity::Entity,
+            filtered_entity::FilteredEntities, move_target::RequestMoveTarget, request::Request,
+            right_panle::RightPanel, selected_entity::SelectedEntity,
         },
         Style,
     },
 };
 
 pub mod collection;
+pub mod drag_and_drop;
 pub mod entity;
 pub mod filtered_entity;
 pub mod generics;
+pub mod move_target;
 pub mod request;
 pub mod response;
+pub mod right_panle;
 pub mod selected_entity;
-
-/// Types of right panel
-#[derive(Debug, Clone, PartialEq)]
-pub enum RightPanelType {
-    EVENTS,
-}
-
-/// State of right panel bassed on user interraction
-#[derive(Debug, Clone)]
-pub struct RightPanel {
-    pub is_visible: bool,
-    pub panel_type: RightPanelType,
-}
-
-impl Default for RightPanel {
-    fn default() -> Self {
-        Self {
-            is_visible: false,
-            panel_type: RightPanelType::EVENTS,
-        }
-    }
-}
-
-impl RightPanel {
-    pub fn toggle(&mut self) {
-        self.is_visible = !self.is_visible;
-    }
-
-    pub fn toggle_events(&mut self) {
-        if self.panel_type == RightPanelType::EVENTS {
-            self.is_visible = !self.is_visible;
-        } else {
-            self.panel_type = RightPanelType::EVENTS;
-        }
-    }
-}
-
-/// Request move target - used when need to transfer request between collections
-#[derive(Debug, Clone)]
-pub struct RequestMoveTarget {
-    target: Vec<Option<usize>>,
-}
-
-impl RequestMoveTarget {
-    pub fn new() -> Self {
-        Self { target: vec![] }
-    }
-
-    pub fn move_planned(&self) -> bool {
-        self.target.len() > 0
-    }
-
-    pub fn take(&mut self) -> Option<usize> {
-        self.target.remove(0)
-    }
-
-    pub fn add(&mut self, target: Option<usize>) {
-        self.target.push(target);
-    }
-}
-
-/// Representation of drag and drop data.
-/// Contains 2 Entites - Source and Targed and flag `is_final` - means we made drop action and now can move data in structures
-#[derive(Debug, Clone)]
-pub struct DnDEntity {
-    dragged: SelectedEntity,
-    dropped: SelectedEntity,
-    is_final: bool,
-}
-
-impl DnDEntity {
-    pub fn new() -> Self {
-        Self {
-            dragged: SelectedEntity::new(),
-            dropped: SelectedEntity::new(),
-            is_final: false,
-        }
-    }
-
-    /// marking that DnD finalized and we can perform real data move
-    pub fn finalize(&mut self) {
-        self.is_final = true
-    }
-
-    /// cleaning all DnD data
-    pub fn clear(&mut self) {
-        self.dragged.unselect_collection();
-        self.dragged.unselect_request();
-        self.dropped.unselect_collection();
-        self.dropped.unselect_request();
-        self.is_final = false;
-    }
-
-    /// setting drag Entity
-    pub fn set_dragged(&mut self, collection_idx: Option<usize>, request_idx: Option<usize>) {
-        self.dragged.collection_idx = collection_idx;
-        self.dragged.request_idx = request_idx;
-    }
-
-    /// setting Drop entity
-    /// returns bool flag means - drop target is changed from prev
-    pub fn set_dropped(
-        &mut self,
-        collection_idx: Option<usize>,
-        request_idx: Option<usize>,
-    ) -> bool {
-        let is_changed = if self.dropped.collection_idx != collection_idx
-            || self.dropped.request_idx != request_idx
-        {
-            true
-        } else {
-            false
-        };
-        self.dropped.collection_idx = collection_idx;
-        self.dropped.request_idx = request_idx;
-        is_changed
-    }
-
-    /// checking if we currently draggin Entity
-    pub fn is_dragged(&self) -> bool {
-        self.dragged.is_selected() && !self.is_final
-    }
-
-    /// checking if move need to be perform
-    pub fn is_move_needed(&self) -> bool {
-        if !self.is_final {
-            return false;
-        }
-
-        let drop_request_idx = self.dropped.request_idx;
-        let drop_collection_idx = self.dropped.collection_idx;
-
-        let drag_request_idx = self.dragged.request_idx;
-        let drag_collection_idx = self.dragged.collection_idx;
-
-        // Move from on it self
-        if drop_request_idx == drag_request_idx && drop_collection_idx == drag_collection_idx {
-            return false;
-        };
-
-        // Move from Collection to Root Collection (before Collection)
-        if drop_collection_idx == drag_collection_idx
-            && drop_request_idx.is_none()
-            && drag_request_idx.is_some()
-        {
-            return true;
-        }
-        // Move from Collection to Root Collection
-        if drop_collection_idx != drag_collection_idx {
-            return true;
-        }
-
-        // Move from Root to Collection
-        if drop_collection_idx.is_some() & drag_collection_idx.is_none() {
-            return true;
-        }
-
-        // Move inside same Collection on Next Entity
-        if drop_collection_idx.is_some()
-            && drag_collection_idx.is_some()
-            && drop_collection_idx == drag_collection_idx
-            && drop_request_idx.is_some()
-            && drag_request_idx.is_some()
-        {
-            let drop_request_idx = drop_request_idx.unwrap();
-            let drag_request_idx = drag_request_idx.unwrap();
-            if drop_request_idx == drag_request_idx + 1 {
-                return false;
-            } else {
-                return true;
-            }
-        }
-
-        // move on Root Level
-        // Getting Target Entity index in root level
-        let drop_request_idx = if drop_request_idx.is_some() && drop_collection_idx.is_none() {
-            drop_request_idx.unwrap()
-        } else if drop_request_idx.is_none() && drop_collection_idx.is_some() {
-            drop_collection_idx.unwrap()
-        } else {
-            return false;
-        };
-
-        // Getting Dragged Entity index in root level
-        let drag_request_idx = if drag_request_idx.is_some() && drag_collection_idx.is_none() {
-            drag_request_idx.unwrap()
-        } else if drag_request_idx.is_none() && drag_collection_idx.is_some() {
-            drag_collection_idx.unwrap()
-        } else {
-            return false;
-        };
-        // If Dragged Entity dropped over NEXT Entity - dont do anything
-        if drop_request_idx == drag_request_idx + 1 {
-            return false;
-        }
-
-        return true;
-    }
-
-    pub fn is_drop_entity(
-        &self,
-        collection_idx: Option<usize>,
-        request_idx: Option<usize>,
-    ) -> bool {
-        if self.dropped.collection_idx == collection_idx && self.dropped.request_idx == request_idx
-        {
-            return true;
-        }
-        false
-    }
-
-    pub fn is_finalized(&self) -> bool {
-        self.is_final
-    }
-}
 
 /// Main Page States
 #[derive(Debug, Clone)]
@@ -257,6 +46,8 @@ pub struct MainPage {
     pub right_panel: RightPanel,
     /// Drag adn Drop Data about Entities
     pub dnd_data: DnDEntity,
+    /// Saved split size of detailed panel
+    pub details_panel_split_size: f32,
 }
 
 /// From Settings -> State
@@ -276,6 +67,7 @@ impl From<&Settings> for MainPage {
             deletion_entity: SelectedEntity::new(),
             right_panel: RightPanel::default(),
             dnd_data: DnDEntity::new(),
+            details_panel_split_size: 150.,
         }
     }
 }
@@ -679,7 +471,6 @@ impl MainPage {
         false
     }
 
-    // TODO: bug when try to move inside empty collection
     /// Try to move based on Drag and Drop data
     pub fn update_dnd(&mut self) -> bool {
         if !self.dnd_data.is_move_needed() {
@@ -1098,12 +889,4 @@ impl MainPage {
         }
         return "FREE".into();
     }
-
-    // /// Clearing DnD data
-    // pub fn clear_dnd_data(&mut self) {
-    //     self.dragged_entity.unselect_collection();
-    //     self.dragged_entity.unselect_request();
-    //     self.drop_target.unselect_collection();
-    //     self.drop_target.unselect_request();
-    // }
 }

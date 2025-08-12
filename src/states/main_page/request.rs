@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::{
+    fmt::Display,
+    sync::{Arc, Mutex},
+};
 
 use futures::executor::block_on;
 use serde_json::Value;
@@ -244,6 +247,18 @@ pub enum RequestDetails {
     QueryParams,
     Message,
     Setup,
+}
+
+impl Display for RequestDetails {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            RequestDetails::Header => write!(f, "Header"),
+            RequestDetails::Body => write!(f, "Body"),
+            RequestDetails::QueryParams => write!(f, "Query Params"),
+            RequestDetails::Message => write!(f, "Message"),
+            RequestDetails::Setup => write!(f, "Setup"),
+        }
+    }
 }
 
 /// Request details currently shown on UI

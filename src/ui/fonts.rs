@@ -75,10 +75,16 @@ impl Fonts {
     }
 
     pub fn textedit_medium(&self) -> FontSelection {
-        FontSelection::FontId(self.medium_textedit.clone())
+        FontSelection::FontId(FontId {
+            size: 14.,
+            family: FontFamily::Monospace,
+        })
     }
     pub fn textedit_small(&self) -> FontSelection {
-        FontSelection::FontId(self.small_textedit.clone())
+        FontSelection::FontId(FontId {
+            size: 12.,
+            family: FontFamily::Monospace,
+        })
     }
 
     // ++

@@ -1,7 +1,7 @@
-use egui::{vec2, Button, Context, Frame, SidePanel};
+use egui::{vec2, Button, Context, Frame, RichText, SidePanel};
 
 use crate::{
-    states::{main_page::RightPanelType, States},
+    states::{main_page::right_panle::RightPanelType, States},
     ui::{icons::Icon, main_page::right_panel::right_panel_events::RightPanelEvents},
 };
 
@@ -27,11 +27,22 @@ impl RightPanel {
         SidePanel::right("right-panel-buttons")
             .default_width(30.)
             .resizable(false)
-            .frame(Frame::new().fill(states.style.color_main()))
+            .frame(Frame::new().fill(states.style.right_panel().main))
             .show(ctx, |ui| {
                 ui.vertical(|ui| {
                     ui.style_mut().spacing.button_padding = vec2(10., 10.);
-                    if ui.add(Button::new(Icon::list())).clicked() {
+                    ui.style_mut().spacing.item_spacing = vec2(0., 0.);
+
+                    ui.add_space(3.);
+                    if ui
+                        .add(
+                            Button::new(
+                                RichText::new(Icon::list()).color(states.style.text_color().main),
+                            )
+                            .fill(states.style.right_panel().weak),
+                        )
+                        .clicked()
+                    {
                         states.main_page.right_panel.toggle_events();
                     };
 

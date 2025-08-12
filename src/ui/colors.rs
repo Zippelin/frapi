@@ -49,8 +49,10 @@ pub struct ThemeColors {
 
     pub menu_bar: Palete,
     pub left_panel: Palete,
+    pub right_panel: Palete,
     pub text_color: Palete,
     pub details_panel: Palete,
+    pub bottom_panel: Palete,
     //
     pub selected_entity: Color32,
     pub multiline_text_edit: Color32,
@@ -80,10 +82,20 @@ impl ThemeColors {
                 .strong("#181d1f")
                 .weak("#2c3032")
                 .shadow("#181d1f"),
+            right_panel: Palete::default()
+                .main("#1c2325")
+                .strong("#181d1f")
+                .weak("#2c3032")
+                .shadow("#181d1f"),
             details_panel: Palete::default()
                 .main("#181d1f")
                 .strong("#141819")
                 .weak("#21282a")
+                .shadow("#181d1f"),
+            bottom_panel: Palete::default()
+                .main("#21282a")
+                .strong("#181d1f")
+                .weak("#1c2325")
                 .shadow("#181d1f"),
             selected_entity: Color32::from_hex("#2c3132").unwrap(),
             multiline_text_edit: Color32::from_hex("#141819").unwrap(),
@@ -111,8 +123,18 @@ impl ThemeColors {
                 .strong("#d1d1d1")
                 .weak("#d1d1d1")
                 .shadow("#d1d1d1"),
+            bottom_panel: Palete::default()
+                .main("#e8e8e8")
+                .strong("#d1d1d1")
+                .weak("#d1d1d1")
+                .shadow("#d1d1d1"),
+            right_panel: Palete::default()
+                .main("#e8e8e8")
+                .strong("#d1d1d1")
+                .weak("#d1d1d1")
+                .shadow("#d1d1d1"),
             left_panel: Palete::default().weak("#d1d1d1"),
-            details_panel: Palete::default().weak("#ebeded").shadow("#ebeded"),
+            details_panel: Palete::default().weak("#DDDDDD").shadow("#DDDDDD"),
             selected_entity: Color32::from_hex("#2c3132").unwrap(),
             multiline_text_edit: Color32::from_hex("#141819").unwrap(),
             single_text_edit: Color32::from_hex("#21282a").unwrap(),

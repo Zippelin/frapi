@@ -96,6 +96,7 @@ impl RequestData {
         self.body = other_request.body.clone();
         self.message = other_request.message.clone();
         self.setup = other_request.setup.clone();
+        self.query_params = other_request.query_params.clone();
 
         self.headers = other_request
             .headers

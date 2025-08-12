@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use egui::{
-    vec2, Align, Button, ComboBox, CornerRadius, FontFamily, FontId, FontSelection, Frame, Label,
-    Layout, Margin, RichText, ScrollArea, Separator, TextEdit, TopBottomPanel, Ui, WidgetText,
+    vec2, Align, Button, Color32, ComboBox, CornerRadius, Frame, Label, Layout, Margin, RichText,
+    ScrollArea, Separator, Stroke, TextEdit, TopBottomPanel, Ui, WidgetText,
 };
 use rfd::FileDialog;
 
@@ -38,18 +38,16 @@ impl RequestDetailsPanel {
             states.main_page.selected_request_salt()
         ))
         .resizable(true)
-        .min_height(250.)
-        .frame(
-            Frame::new()
-                .fill(states.style.color_main())
-                .inner_margin(Margin::same(10)),
-        )
+        .min_height(200.)
+        .max_height(ui.ctx().used_size().y - 200.)
+        .default_height(200.)
+        .frame(Frame::new().fill(states.style.details_panel().main))
         .show_inside(ui, |ui| {
             ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
-                // EntityDetailsHeaderButtons::update(ui, states);
                 self.update_path(ui, states);
                 self.update_url(ui, states);
 
+                ui.add_space(5.);
                 // Button to select request part to change
                 ui.horizontal(|ui| {
                     let request = states.main_page.selected_request_mut();
@@ -59,35 +57,47 @@ impl RequestDetailsPanel {
 
                     let request = request.unwrap();
 
+                    ui.style_mut().spacing.button_padding = vec2(10., 10.);
                     if request.draft.protocot_is_ws() {
-                        ui.radio_value(
+                        HorizontalRadioButton::update(
+                            ui,
+                            &states.style,
                             &mut request.visible_details,
                             RequestDetails::Message,
-                            "Message",
                         );
                     }
 
                     if request.draft.protocot_is_http() {
-                        ui.radio_value(
+                        HorizontalRadioButton::update(
+                            ui,
+                            &states.style,
                             &mut request.visible_details,
                             RequestDetails::QueryParams,
-                            "Query Params",
                         );
                     }
 
-                    ui.radio_value(
+                    HorizontalRadioButton::update(
+                        ui,
+                        &states.style,
                         &mut request.visible_details,
                         RequestDetails::Header,
-                        "Headers",
                     );
 
                     if request.draft.protocot_is_http() {
-                        ui.radio_value(&mut request.visible_details, RequestDetails::Body, "Body");
+                        HorizontalRadioButton::update(
+                            ui,
+                            &states.style,
+                            &mut request.visible_details,
+                            RequestDetails::Body,
+                        );
                     }
 
-                    ui.radio_value(&mut request.visible_details, RequestDetails::Setup, "Setup");
-
-                    ui.add(Separator::default().horizontal());
+                    HorizontalRadioButton::update(
+                        ui,
+                        &states.style,
+                        &mut request.visible_details,
+                        RequestDetails::Setup,
+                    );
                 });
 
                 ui.add_space(10.);
@@ -101,6 +111,10 @@ impl RequestDetailsPanel {
                         RequestDetails::Message => self.update_message(ui, states),
                         RequestDetails::Setup => self.update_setup(ui, states),
                     };
+                };
+
+                if ui.available_height() > 0. {
+                    ui.add_space(ui.available_height());
                 }
             })
         });
@@ -386,12 +400,10 @@ impl RequestDetailsPanel {
             if send_btn_response.inner {
                 request.go(Arc::clone(&states.events), false);
             };
-            if self
-                .update_counted_textedit(ui, &mut request.draft.message, &states.style)
-                .is_some()
-            {
+
+            if self.update_counted_textedit(ui, &mut request.draft.message, &states.style) {
                 request.is_changed = true;
-            };
+            }
         });
     }
 
@@ -401,33 +413,36 @@ impl RequestDetailsPanel {
         ui: &mut Ui,
         counted_text: &mut CountedText,
         style: &Style,
-    ) -> Option<()> {
-        let mut is_changed = None;
+    ) -> bool {
+        let mut is_changed = false;
         ScrollArea::vertical().show(ui, |ui| {
             Frame::new().inner_margin(Margin::same(5)).show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.style_mut().visuals.extreme_bg_color = style.color_secondary();
+                    ui.style_mut().visuals.extreme_bg_color = style.details_panel().strong;
+                    // Remove Frame when selected TextEdit
+                    ui.style_mut().visuals.selection.stroke = Stroke::NONE;
+
                     let textedit = TextEdit::multiline(&mut counted_text.message)
                         .min_size(vec2(ui.available_width() - 20., ui.available_height()))
                         .code_editor()
-                        .text_color(style.color_main());
+                        .text_color(style.text_color().main);
 
-                    ui.style_mut().spacing.item_spacing = vec2(2., 3.);
+                    ui.style_mut().spacing.item_spacing = vec2(2., 0.);
                     ui.vertical(|ui| {
                         Frame::default()
-                            .fill(style.color_lighter())
+                            .fill(style.details_panel().weak)
                             .inner_margin(Margin::same(4))
                             .show(ui, |ui| {
                                 if counted_text.rows == 0 {
                                     let text = WidgetText::RichText(Arc::new(
-                                        RichText::new("1").size(10.).color(style.color_secondary()),
+                                        RichText::new("1").size(12.).color(style.text_color().weak),
                                     ));
                                     ui.add(Label::new(text).selectable(false).halign(Align::RIGHT));
                                 } else {
                                     for i in 0..counted_text.rows {
                                         let text = WidgetText::RichText(Arc::new(
                                             RichText::new((i + 1).to_string())
-                                                .size(10.)
+                                                .size(12.)
                                                 .color(style.color_secondary()),
                                         ));
                                         ui.add(
@@ -439,7 +454,7 @@ impl RequestDetailsPanel {
                     });
                     if ui.add(textedit).changed() {
                         counted_text.update_rows();
-                        is_changed = Some(());
+                        is_changed = true;
                     };
                 })
             });
@@ -456,15 +471,12 @@ impl RequestDetailsPanel {
 
         let request = request.unwrap();
 
-        if self
-            .update_generic_headers_table(
-                ui,
-                &mut request.draft.query_params,
-                Some(&mut request.new_header),
-                &states.style,
-            )
-            .is_some()
-        {
+        if self.update_generic_headers_table(
+            ui,
+            &mut request.draft.query_params,
+            Some(&mut request.new_header),
+            &states.style,
+        ) {
             request.is_changed = true;
             request.draft.contruct_url();
         };
@@ -540,26 +552,22 @@ impl RequestDetailsPanel {
     /// Draw form data
     fn update_body_formdata(&self, ui: &mut Ui, states: &mut States) {
         let request = states.main_page.selected_request_mut().unwrap();
-        if self
-            .update_form_data_table(
-                ui,
-                &mut request.draft.body.form_data,
-                Some(&mut request.new_body_form_field),
-                &states.style,
-            )
-            .is_some()
-        {
-            request.is_changed = true
-        };
+
+        if self.update_form_data_table(
+            ui,
+            &mut request.draft.body.form_data,
+            Some(&mut request.new_body_form_field),
+            &states.style,
+        ) {
+            request.is_changed = true;
+        }
     }
 
     /// Draw body part
     fn update_body_raw(&self, ui: &mut Ui, states: &mut States) {
         let request = states.main_page.selected_request_mut().unwrap();
-        if self
-            .update_counted_textedit(ui, &mut request.draft.body.raw, &states.style)
-            .is_some()
-        {
+
+        if self.update_counted_textedit(ui, &mut request.draft.body.raw, &states.style) {
             request.is_changed = true;
         }
     }
@@ -570,6 +578,8 @@ impl RequestDetailsPanel {
             let selected_collection_idx = states.main_page.selected_entity.collection_idx;
 
             ui.style_mut().spacing.item_spacing = vec2(3., 1.);
+            ui.style_mut().visuals.selection.stroke = Stroke::NONE;
+            ui.style_mut().spacing.button_padding = vec2(10., 6.);
 
             let current_collection_name = match states.main_page.selected_collection() {
                 Some(c) => format!("{} / ", c.draft.name.clone()),
@@ -620,13 +630,12 @@ impl RequestDetailsPanel {
                 .add(
                     TextEdit::singleline(&mut request.draft.name)
                         .desired_width(ui.available_width())
-                        .font(FontSelection::FontId(FontId::new(
-                            15.,
-                            FontFamily::Monospace,
-                        )))
-                        .text_color(states.style.color_lighter())
-                        .background_color(states.style.color_main())
-                        .desired_width(ui.available_width()),
+                        .font(states.style.fonts.textedit_small())
+                        .text_color(states.style.text_color().main)
+                        .background_color(states.style.details_panel().weak)
+                        .desired_width(ui.available_width())
+                        .min_size(vec2(ui.available_width(), 30.))
+                        .vertical_align(Align::Center),
                 )
                 .changed()
             {
@@ -644,8 +653,8 @@ impl RequestDetailsPanel {
         items: &mut Vec<BodyFromData>,
         new_value: Option<&mut BodyFromData>,
         style: &Style,
-    ) -> Option<()> {
-        let mut is_changes = None;
+    ) -> bool {
+        let mut is_changes = false;
         ScrollArea::vertical().show(ui, |ui| {
             ui.style_mut().spacing.item_spacing = vec2(2., 2.);
             ui.style_mut().visuals.widgets.active.corner_radius = CornerRadius::ZERO;
@@ -682,7 +691,7 @@ impl RequestDetailsPanel {
                                     );
 
                                     if field_type_file.changed() || field_type_text.changed() {
-                                        is_changes = Some(());
+                                        is_changes = true;
                                         items[i].value = "".into();
                                     }
                                 });
@@ -695,7 +704,7 @@ impl RequestDetailsPanel {
                             );
 
                             if header_key_resp.changed() || header_value_reasp.changed() {
-                                is_changes = Some(())
+                                is_changes = true;
                             }
 
                             if new_value.is_some() {
@@ -713,8 +722,7 @@ impl RequestDetailsPanel {
                         // Deleting marked header
                         if header_idx_for_remove.is_some() {
                             items.swap_remove(header_idx_for_remove.take().unwrap());
-                            // request.is_changed = true;
-                            is_changes = Some(())
+                            is_changes = true;
                         }
                     }
 
@@ -741,7 +749,7 @@ impl RequestDetailsPanel {
                                     );
 
                                     if field_type_file.changed() || field_type_text.changed() {
-                                        is_changes = Some(())
+                                        is_changes = true;
                                     }
                                 });
 
@@ -761,7 +769,7 @@ impl RequestDetailsPanel {
                                     new_value.key = "".into();
                                     new_value.value = "".into();
                                     new_value.field_type = FormFieldType::Text;
-                                    is_changes = Some(())
+                                    is_changes = true;
                                 }
                             }
                         });
@@ -780,8 +788,8 @@ impl RequestDetailsPanel {
         items: &mut Vec<Header>,
         new_value: Option<&mut Header>,
         style: &Style,
-    ) -> Option<()> {
-        let mut is_changes = None;
+    ) -> bool {
+        let mut is_changes = false;
         ScrollArea::vertical().show(ui, |ui| {
             ui.style_mut().spacing.item_spacing = vec2(2., 2.);
             ui.style_mut().visuals.widgets.active.corner_radius = CornerRadius::ZERO;
@@ -795,27 +803,31 @@ impl RequestDetailsPanel {
                 .show(ui, |ui| {
                     for i in 0..items.len() {
                         ui.horizontal(|ui| {
-                            ui.style_mut().visuals.extreme_bg_color = style.color_secondary();
+                            ui.style_mut().visuals.extreme_bg_color = style.details_panel().weak;
                             let header_key_resp = ui.add(
                                 TextEdit::singleline(&mut items[i].key)
-                                    .text_color(style.color_main())
+                                    .text_color(style.text_color().main)
                                     .font(style.fonts.textedit_small()),
                             );
                             let header_value_reasp = ui.add(
                                 TextEdit::singleline(&mut items[i].value)
                                     .desired_width(ui.available_width() - 25.)
-                                    .text_color(style.color_main())
+                                    .text_color(style.text_color().main)
                                     .font(style.fonts.textedit_small()),
                             );
 
                             if header_key_resp.changed() || header_value_reasp.changed() {
-                                // request.is_changed = true
-                                is_changes = Some(())
+                                is_changes = true
                             }
 
                             if new_value.is_some() {
                                 if ui
-                                    .add(Button::new("x").fill(style.color_danger()))
+                                    .add(
+                                        Button::new(
+                                            RichText::new("x").color(style.text_color().main),
+                                        )
+                                        .fill(style.details_panel().main),
+                                    )
                                     .clicked()
                                 {
                                     header_idx_for_remove = Some(i);
@@ -829,13 +841,13 @@ impl RequestDetailsPanel {
                         if header_idx_for_remove.is_some() {
                             items.swap_remove(header_idx_for_remove.take().unwrap());
                             // request.is_changed = true;
-                            is_changes = Some(())
+                            is_changes = true
                         }
                     }
 
                     if let Some(new_value) = new_value {
                         ui.horizontal(|ui| {
-                            ui.style_mut().visuals.extreme_bg_color = style.color_secondary();
+                            ui.style_mut().visuals.extreme_bg_color = style.details_panel().weak;
                             let new_header_key_resp = ui.text_edit_singleline(&mut new_value.key);
                             let new_header_val_resp = ui.add(
                                 TextEdit::singleline(&mut new_value.value)
@@ -850,8 +862,7 @@ impl RequestDetailsPanel {
 
                                     new_value.key = "".into();
                                     new_value.value = "".into();
-                                    // request.is_changed = true
-                                    is_changes = Some(())
+                                    is_changes = true
                                 }
                             }
                         });
@@ -874,48 +885,56 @@ impl RequestDetailsPanel {
         if [Protocol::WS, Protocol::WSS].contains(&request.draft.protocol) {
             ui.group(|ui| {
                 ui.horizontal(|ui| {
+                    ui.style_mut().spacing.button_padding = vec2(10., 10.);
                     if ui
-                        .add(Button::new("Custom").fill(
-                            if request.visible_headers == RequestHeaders::Custom {
-                                states.style.color_light()
-                            } else {
-                                states.style.color_main()
-                            },
-                        ))
+                        .add(
+                            Button::new(
+                                RichText::new("Custom").color(states.style.text_color().main),
+                            )
+                            .fill(
+                                if request.visible_headers == RequestHeaders::Custom {
+                                    states.style.details_panel().weak
+                                } else {
+                                    states.style.details_panel().strong
+                                },
+                            ),
+                        )
                         .clicked()
                     {
                         request.visible_headers = RequestHeaders::Custom
                     };
 
                     if ui
-                        .add(Button::new("Default").fill(
-                            if request.visible_headers == RequestHeaders::Default {
-                                states.style.color_light()
-                            } else {
-                                states.style.color_main()
-                            },
-                        ))
+                        .add(
+                            Button::new(
+                                RichText::new("Default").color(states.style.text_color().main),
+                            )
+                            .fill(
+                                if request.visible_headers == RequestHeaders::Default {
+                                    states.style.details_panel().weak
+                                } else {
+                                    states.style.details_panel().strong
+                                },
+                            ),
+                        )
                         .clicked()
                     {
                         request.visible_headers = RequestHeaders::Default
                     };
-                    ui.add_space(ui.available_width());
+                    ui.add_space(ui.available_width() - 10.);
                 });
             });
         };
 
         if request.visible_headers == RequestHeaders::Custom {
-            if self
-                .update_generic_headers_table(
-                    ui,
-                    &mut request.draft.headers,
-                    Some(&mut request.new_header),
-                    &states.style,
-                )
-                .is_some()
-            {
-                request.is_changed = true
-            };
+            if self.update_generic_headers_table(
+                ui,
+                &mut request.draft.headers,
+                Some(&mut request.new_header),
+                &states.style,
+            ) {
+                request.is_changed = true;
+            }
         } else {
             self.update_generic_headers_table(ui, &mut default_ws_headers(), None, &states.style);
         }
@@ -936,135 +955,108 @@ impl RequestDetailsPanel {
         ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
             ui.group(|ui| {
                 ui.with_layout(Layout::left_to_right(Align::LEFT), |ui| {
-                    ui.style_mut().spacing.button_padding = vec2(5., 4.);
-
+                    ui.style_mut().spacing.button_padding = vec2(5., 8.);
                     if request.draft.protocot_is_http() {
-                        if executos_is_free {
-                            ComboBox::from_id_salt(format!("selected-request-methods-{}", id_salt))
-                                .selected_text(format!("{}", request.draft.method))
-                                .width(70.)
-                                .show_ui(ui, |ui| {
-                                    let method_get_resp = ui.selectable_value(
-                                        &mut request.draft.method,
-                                        Method::GET,
-                                        "GET",
-                                    );
-                                    let method_post_resp = ui.selectable_value(
-                                        &mut request.draft.method,
-                                        Method::POST,
-                                        "POST",
-                                    );
-                                    let method_patch_resp = ui.selectable_value(
-                                        &mut request.draft.method,
-                                        Method::PATCH,
-                                        "PATCH",
-                                    );
-                                    let method_put_resp = ui.selectable_value(
-                                        &mut request.draft.method,
-                                        Method::PUT,
-                                        "PUT",
-                                    );
-                                    let method_delete_resp = ui.selectable_value(
-                                        &mut request.draft.method,
-                                        Method::DELETE,
-                                        "DELETE",
-                                    );
-                                    if method_delete_resp.changed()
-                                        || method_get_resp.changed()
-                                        || method_patch_resp.changed()
-                                        || method_post_resp.changed()
-                                        || method_put_resp.changed()
-                                    {
-                                        request.is_changed = true;
-                                    }
-                                });
-                        } else {
-                            ui.horizontal(|ui| {
-                                ui.add(
-                                    Button::new(WidgetText::RichText(Arc::new(
-                                        RichText::new(format!(
-                                            "{} {}",
-                                            request.draft.method,
-                                            "    "
-                                                .repeat(6 - request.draft.method.to_string().len())
-                                        ))
-                                        // .size(13.)
-                                        .strong(),
-                                    )))
-                                    .min_size(vec2(70., 20.)),
-                                );
-                            });
-                        }
-                    }
-
-                    if executos_is_free {
-                        ComboBox::from_id_salt(format!("selected-request-protocols-{}", id_salt))
-                            .selected_text(format!("{}", request.draft.protocol))
+                        ComboBox::from_id_salt(format!("selected-request-methods-{}", id_salt))
+                            .selected_text(format!("{}", request.draft.method))
                             .width(70.)
                             .show_ui(ui, |ui| {
-                                let protocol_https_resp = ui.selectable_value(
-                                    &mut request.draft.protocol,
-                                    Protocol::HTTPS,
-                                    "HTTPS",
-                                );
-                                let protocol_http_resp = ui.selectable_value(
-                                    &mut request.draft.protocol,
-                                    Protocol::HTTP,
-                                    "HTTP",
-                                );
-                                let protocol_ws_resp = ui.selectable_value(
-                                    &mut request.draft.protocol,
-                                    Protocol::WS,
-                                    "WS",
-                                );
-                                let protocol_wss_resp = ui.selectable_value(
-                                    &mut request.draft.protocol,
-                                    Protocol::WSS,
-                                    "WSS",
-                                );
+                                ui.style_mut().spacing.button_padding = vec2(5., 5.);
 
-                                if protocol_https_resp.changed() || protocol_http_resp.changed() {
-                                    request.draft.setup = RequestSetup::default()
-                                }
-
-                                if protocol_ws_resp.changed() || protocol_wss_resp.changed() {
-                                    request.draft.setup = RequestSetup::default_ws()
-                                }
-
-                                if protocol_http_resp.changed()
-                                    || protocol_https_resp.changed()
-                                    || protocol_ws_resp.changed()
-                                    || protocol_wss_resp.changed()
+                                let method_get_resp = ui.selectable_value(
+                                    &mut request.draft.method,
+                                    Method::GET,
+                                    "GET",
+                                );
+                                let method_post_resp = ui.selectable_value(
+                                    &mut request.draft.method,
+                                    Method::POST,
+                                    "POST",
+                                );
+                                let method_patch_resp = ui.selectable_value(
+                                    &mut request.draft.method,
+                                    Method::PATCH,
+                                    "PATCH",
+                                );
+                                let method_put_resp = ui.selectable_value(
+                                    &mut request.draft.method,
+                                    Method::PUT,
+                                    "PUT",
+                                );
+                                let method_delete_resp = ui.selectable_value(
+                                    &mut request.draft.method,
+                                    Method::DELETE,
+                                    "DELETE",
+                                );
+                                if method_delete_resp.changed()
+                                    || method_get_resp.changed()
+                                    || method_patch_resp.changed()
+                                    || method_post_resp.changed()
+                                    || method_put_resp.changed()
                                 {
                                     request.is_changed = true;
                                 }
                             });
-                    } else {
-                        ui.horizontal(|ui| {
-                            ui.style_mut().spacing.button_padding = vec2(0., 0.);
-                            ui.add_sized(
-                                vec2(70., 20.),
-                                Button::new(WidgetText::RichText(Arc::new(
-                                    RichText::new(format!(
-                                        "{} {}",
-                                        request.draft.protocol,
-                                        "    ".repeat(5 - request.draft.method.to_string().len())
-                                    ))
-                                    // .size(13.)
-                                    .strong(),
-                                )))
-                                .min_size(vec2(70., 20.)),
+                    }
+
+                    ComboBox::from_id_salt(format!("selected-request-protocols-{}", id_salt))
+                        .selected_text(format!("{}", request.draft.protocol))
+                        .width(70.)
+                        .show_ui(ui, |ui| {
+                            ui.style_mut().spacing.button_padding = vec2(5., 5.);
+
+                            let protocol_https_resp = ui.selectable_value(
+                                &mut request.draft.protocol,
+                                Protocol::HTTPS,
+                                RichText::new("HTTPS").color(states.style.text_color().main),
                             );
+                            let protocol_http_resp = ui.selectable_value(
+                                &mut request.draft.protocol,
+                                Protocol::HTTP,
+                                RichText::new("HTTP").color(states.style.text_color().main),
+                            );
+                            let protocol_ws_resp = ui.selectable_value(
+                                &mut request.draft.protocol,
+                                Protocol::WS,
+                                RichText::new("WS").color(states.style.text_color().main),
+                            );
+                            let protocol_wss_resp = ui.selectable_value(
+                                &mut request.draft.protocol,
+                                Protocol::WSS,
+                                RichText::new("WSS").color(states.style.text_color().main),
+                            );
+
+                            if protocol_https_resp.changed() || protocol_http_resp.changed() {
+                                request.draft.setup = RequestSetup::default()
+                            }
+
+                            if protocol_ws_resp.changed() || protocol_wss_resp.changed() {
+                                request.draft.setup = RequestSetup::default_ws()
+                            }
+
+                            if protocol_http_resp.changed()
+                                || protocol_https_resp.changed()
+                                || protocol_ws_resp.changed()
+                                || protocol_wss_resp.changed()
+                            {
+                                request.is_changed = true;
+                            }
                         });
-                    };
+
+                    ui.style_mut().visuals.widgets.inactive.bg_stroke =
+                        Stroke::new(1., states.style.text_color().main);
+                    ui.style_mut().visuals.widgets.hovered.bg_stroke =
+                        Stroke::new(1.5, states.style.text_color().main);
 
                     if executos_is_free {
                         let request_url_resp = ui.add(
                             TextEdit::singleline(&mut request.draft.uri)
-                                .desired_width(ui.available_width() - 45.)
-                                .text_color(states.style.color_lighter())
-                                .background_color(states.style.color_light())
-                                .font(states.style.fonts.textedit_small()),
+                                .desired_width(ui.available_width() - 55.)
+                                .text_color(states.style.text_color().main)
+                                .background_color(states.style.details_panel().weak)
+                                .font(states.style.fonts.textedit_medium())
+                                .min_size(vec2(ui.available_width() - 45., 30.))
+                                .vertical_align(Align::Center),
                         );
 
                         if request_url_resp.changed() {
@@ -1074,20 +1066,28 @@ impl RequestDetailsPanel {
                     } else {
                         ui.add(
                             TextEdit::singleline(&mut request.draft.uri.clone())
-                                .desired_width(ui.available_width() - 45.)
-                                .text_color(states.style.color_lighter())
-                                .background_color(states.style.color_secondary())
-                                .font(states.style.fonts.textedit_small()),
+                                .desired_width(ui.available_width() - 55.)
+                                .text_color(states.style.text_color().weak)
+                                .background_color(states.style.details_panel().weak)
+                                .font(states.style.fonts.textedit_medium())
+                                .min_size(vec2(ui.available_width() - 45., 30.))
+                                .vertical_align(Align::Center),
                         );
                     }
 
-                    ui.style_mut().spacing.button_padding = vec2(10., 4.);
-                    let execute_request_btn_resp =
-                        ui.add(Button::new(Icon::go()).fill(if executos_is_free {
-                            states.style.color_success()
-                        } else {
-                            states.style.color_danger()
-                        }));
+                    ui.style_mut().visuals.widgets.inactive.bg_stroke = Stroke::NONE;
+                    ui.style_mut().visuals.widgets.hovered.bg_stroke = Stroke::NONE;
+
+                    ui.style_mut().spacing.button_padding = vec2(10., 0.);
+                    let execute_request_btn_resp = ui.add(
+                        Button::new(RichText::new(Icon::go()).color(Color32::WHITE).size(25.))
+                            .fill(if executos_is_free {
+                                states.style.color_success()
+                            } else {
+                                states.style.color_danger()
+                            })
+                            .min_size(vec2(40., 30.)),
+                    );
                     if execute_request_btn_resp.clicked() && executos_is_free {
                         request.go(Arc::clone(&states.events), true);
                     } else if execute_request_btn_resp.clicked() && !executos_is_free {
@@ -1095,6 +1095,46 @@ impl RequestDetailsPanel {
                     };
                 });
             });
+        });
+    }
+}
+
+struct HorizontalRadioButton {}
+
+impl HorizontalRadioButton {
+    pub fn update(
+        ui: &mut Ui,
+        style: &Style,
+        current_value: &mut RequestDetails,
+        current_button: RequestDetails,
+    ) {
+        ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
+            ui.style_mut().spacing.item_spacing = vec2(0., 0.);
+            let btn = ui.add(
+                Button::new(
+                    RichText::new(&current_button.to_string()).color(style.text_color().main),
+                )
+                .fill(if *current_value == current_button {
+                    style.details_panel().weak
+                } else {
+                    style.details_panel().strong
+                })
+                .frame(true)
+                .min_size(vec2(20., 20.)),
+            );
+            if btn.clicked() {
+                *current_value = current_button.clone()
+            };
+            ui.style_mut().spacing.item_spacing = vec2(0., 0.);
+            if *current_value == current_button {
+                ui.style_mut().visuals.widgets.noninteractive.bg_stroke =
+                    Stroke::new(2., Color32::ORANGE);
+            };
+
+            ui.add_sized(
+                vec2(btn.intrinsic_size.unwrap().x, 0.),
+                Separator::default().horizontal(),
+            );
         });
     }
 }
