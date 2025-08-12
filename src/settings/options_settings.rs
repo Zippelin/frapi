@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::states::Options as StateOptions;
+use crate::states::options::Options as StateOptions;
 
 // Settings::Options - general settings
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug, Default)]
