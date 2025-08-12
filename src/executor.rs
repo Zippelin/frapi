@@ -35,6 +35,7 @@ use crate::{
         method_settigns::Method, protocol_settings::Protocol,
     },
     states::{
+        events::Events,
         main_page::{
             generics::Header,
             request::{
@@ -43,7 +44,6 @@ use crate::{
             },
             response::Response,
         },
-        Events,
     },
 };
 

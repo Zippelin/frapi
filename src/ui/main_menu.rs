@@ -308,7 +308,7 @@ impl MainMenu {
             .open(&mut self.modal_about_is_visilbe)
             .show(ctx, |ui| {
                 Frame::default()
-                    .fill(states.style.color_main())
+                    .fill(states.style.details_panel().weak)
                     .inner_margin(Margin::same(10))
                     .corner_radius(CornerRadius::same(5))
                     .show(ui, |ui| {

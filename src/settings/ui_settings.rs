@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::states::{Style, Theme};
+use crate::states::{style::Style, Theme};
 
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug, Default)]
 pub struct UISettings {

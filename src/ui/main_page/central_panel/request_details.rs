@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use egui::{
     vec2, Align, Button, Color32, ComboBox, CornerRadius, Frame, Label, Layout, Margin, RichText,
-    ScrollArea, Separator, Stroke, TextEdit, TopBottomPanel, Ui, WidgetText,
+    ScrollArea, Stroke, TextEdit, TopBottomPanel, Ui, WidgetText,
 };
 use rfd::FileDialog;
 
@@ -20,9 +20,10 @@ use crate::{
                 HttpVersion, RequestBodyDetails, RequestDetails, RequestHeaders, RequestSetup,
             },
         },
-        States, Style,
+        style::Style,
+        States,
     },
-    ui::icons::Icon,
+    ui::{icons::Icon, widgets::radio_button::HorizontalRadioButton},
 };
 
 pub struct RequestDetailsPanel {}
@@ -183,13 +184,13 @@ impl RequestDetailsPanel {
                 if ui
                     .add(
                         Button::new(WidgetText::RichText(Arc::new(
-                            RichText::new("true").color(states.style.color_main()),
+                            RichText::new("true").color(states.style.text_color().main),
                         )))
                         .corner_radius(CornerRadius::ZERO)
                         .fill(if setup.use_cookies {
-                            states.style.color_lighter()
+                            states.style.details_panel().strong
                         } else {
-                            states.style.color_light()
+                            states.style.details_panel().weak
                         }),
                     )
                     .clicked()
@@ -200,13 +201,13 @@ impl RequestDetailsPanel {
                 if ui
                     .add(
                         Button::new(WidgetText::RichText(Arc::new(
-                            RichText::new("false").color(states.style.color_main()),
+                            RichText::new("false").color(states.style.text_color().main),
                         )))
                         .corner_radius(CornerRadius::ZERO)
-                        .fill(if !setup.use_cookies {
-                            states.style.color_lighter()
+                        .fill(if setup.use_cookies {
+                            states.style.details_panel().strong
                         } else {
-                            states.style.color_light()
+                            states.style.details_panel().weak
                         }),
                     )
                     .clicked()
@@ -233,13 +234,13 @@ impl RequestDetailsPanel {
                 if ui
                     .add(
                         Button::new(WidgetText::RichText(Arc::new(
-                            RichText::new("true").color(states.style.color_main()),
+                            RichText::new("true").color(states.style.text_color().main),
                         )))
                         .corner_radius(CornerRadius::ZERO)
-                        .fill(if setup.use_redirects {
-                            states.style.color_lighter()
+                        .fill(if setup.use_cookies {
+                            states.style.details_panel().strong
                         } else {
-                            states.style.color_light()
+                            states.style.details_panel().weak
                         }),
                     )
                     .clicked()
@@ -250,13 +251,13 @@ impl RequestDetailsPanel {
                 if ui
                     .add(
                         Button::new(WidgetText::RichText(Arc::new(
-                            RichText::new("false").color(states.style.color_main()),
+                            RichText::new("false").color(states.style.text_color().main),
                         )))
                         .corner_radius(CornerRadius::ZERO)
-                        .fill(if !setup.use_redirects {
-                            states.style.color_lighter()
+                        .fill(if setup.use_cookies {
+                            states.style.details_panel().strong
                         } else {
-                            states.style.color_light()
+                            states.style.details_panel().weak
                         }),
                     )
                     .clicked()
@@ -443,7 +444,7 @@ impl RequestDetailsPanel {
                                         let text = WidgetText::RichText(Arc::new(
                                             RichText::new((i + 1).to_string())
                                                 .size(12.)
-                                                .color(style.color_secondary()),
+                                                .color(style.text_color().weak),
                                         ));
                                         ui.add(
                                             Label::new(text).selectable(false).halign(Align::RIGHT),
@@ -487,35 +488,45 @@ impl RequestDetailsPanel {
         let request = states.main_page.selected_request_mut().unwrap();
         ui.group(|ui| {
             ui.horizontal(|ui| {
+                ui.style_mut().spacing.button_padding = vec2(10., 10.);
                 if ui
-                    .add(
-                        Button::new("Raw")
-                            .selected(request.visible_body == RequestBodyDetails::Raw),
-                    )
+                    .add(Button::new("Raw").fill(
+                        if request.visible_body == RequestBodyDetails::Raw {
+                            states.style.details_panel().weak
+                        } else {
+                            states.style.details_panel().main
+                        },
+                    ))
                     .clicked()
                 {
                     request.visible_body = RequestBodyDetails::Raw
                 }
 
                 if ui
-                    .add(
-                        Button::new("Form Data")
-                            .selected(request.visible_body == RequestBodyDetails::FormData),
-                    )
+                    .add(Button::new("Form Data").fill(
+                        if request.visible_body == RequestBodyDetails::FormData {
+                            states.style.details_panel().weak
+                        } else {
+                            states.style.details_panel().main
+                        },
+                    ))
                     .clicked()
                 {
                     request.visible_body = RequestBodyDetails::FormData
                 }
                 if ui
-                    .add(
-                        Button::new("Binary")
-                            .selected(request.visible_body == RequestBodyDetails::Binary),
-                    )
+                    .add(Button::new("Binary").fill(
+                        if request.visible_body == RequestBodyDetails::Binary {
+                            states.style.details_panel().weak
+                        } else {
+                            states.style.details_panel().main
+                        },
+                    ))
                     .clicked()
                 {
                     request.visible_body = RequestBodyDetails::Binary
                 }
-                ui.add_space(ui.available_width());
+                ui.add_space(ui.available_width() - 5.);
             });
         });
 
@@ -531,14 +542,22 @@ impl RequestDetailsPanel {
         ui.horizontal(|ui| {
             ui.group(|ui| {
                 let request = states.main_page.selected_request_mut().unwrap();
-                ui.style_mut().visuals.extreme_bg_color = states.style.color_secondary();
+                ui.style_mut().visuals.extreme_bg_color = states.style.details_panel().strong;
                 ui.add(
                     TextEdit::singleline(&mut request.draft.body.binary_path)
-                        .desired_width(ui.available_width() - 65.)
-                        .text_color(states.style.color_main()),
+                        .desired_width(ui.available_width() - 71.)
+                        .text_color(states.style.text_color().main)
+                        .background_color(states.style.details_panel().weak),
                 );
 
-                if ui.add(Button::new("Browse")).clicked() {
+                if ui
+                    .add(Button::new(
+                        RichText::new("Browse")
+                            .color(states.style.text_color().main)
+                            .background_color(states.style.details_panel().main),
+                    ))
+                    .clicked()
+                {
                     let file = FileDialog::new().set_directory("./").pick_file();
                     if let Some(file_path) = file {
                         request.draft.body.binary_path = file_path.to_string_lossy().to_string();
@@ -589,7 +608,7 @@ impl RequestDetailsPanel {
             ui.menu_button(
                 RichText::new(current_collection_name)
                     .size(15.)
-                    .color(states.style.color_secondary())
+                    .color(states.style.text_color().weak)
                     .monospace(),
                 |ui| {
                     ui.style_mut().spacing.button_padding = vec2(10., 5.);
@@ -667,17 +686,20 @@ impl RequestDetailsPanel {
                 .inner_margin(Margin::same(10).left_top())
                 .show(ui, |ui| {
                     for i in 0..items.len() {
-                        ui.horizontal(|ui| {
-                            ui.style_mut().visuals.extreme_bg_color = style.color_secondary();
+                        ui.with_layout(Layout::left_to_right(Align::LEFT), |ui| {
+                            ui.style_mut().visuals.extreme_bg_color = style.details_panel().strong;
                             let header_key_resp = ui.add(
                                 TextEdit::singleline(&mut items[i].key)
-                                    .text_color(style.color_main())
-                                    .font(style.fonts.textedit_small()),
+                                    .text_color(style.text_color().main)
+                                    .font(style.fonts.textedit_small())
+                                    .min_size(vec2(200., 30.))
+                                    .vertical_align(Align::Center),
                             );
 
+                            ui.style_mut().spacing.button_padding = vec2(10., 8.);
                             ComboBox::from_id_salt(format!("form-data-field-type-{i}"))
                                 .selected_text(items[i].field_type.to_string())
-                                .width(50.)
+                                .width(20.)
                                 .show_ui(ui, |ui| {
                                     let field_type_text = ui.selectable_value(
                                         &mut items[i].field_type,
@@ -698,9 +720,11 @@ impl RequestDetailsPanel {
 
                             let header_value_reasp = ui.add(
                                 TextEdit::singleline(&mut items[i].value)
-                                    .desired_width(ui.available_width() - 25.)
-                                    .text_color(style.color_main())
-                                    .font(style.fonts.textedit_small()),
+                                    .desired_width(ui.available_width() - 45.)
+                                    .text_color(style.text_color().main)
+                                    .font(style.fonts.textedit_small())
+                                    .min_size(vec2(ui.available_width() - 45., 30.))
+                                    .vertical_align(Align::Center),
                             );
 
                             if header_key_resp.changed() || header_value_reasp.changed() {
@@ -709,7 +733,7 @@ impl RequestDetailsPanel {
 
                             if new_value.is_some() {
                                 if ui
-                                    .add(Button::new("x").fill(style.color_danger()))
+                                    .add(Button::new("x").fill(style.details_panel().main))
                                     .clicked()
                                 {
                                     header_idx_for_remove = Some(i);
@@ -727,16 +751,26 @@ impl RequestDetailsPanel {
                     }
 
                     if let Some(new_value) = new_value {
-                        ui.horizontal(|ui| {
-                            ui.style_mut().visuals.extreme_bg_color = style.color_secondary();
+                        ui.with_layout(Layout::left_to_right(Align::LEFT), |ui| {
+                            ui.style_mut().visuals.extreme_bg_color = style.details_panel().main;
+                            ui.style_mut().spacing.item_spacing = vec2(2., 0.);
+
                             let new_header_key_resp = ui.add(
-                                TextEdit::singleline(&mut new_value.key).hint_text("new form key"),
+                                TextEdit::singleline(&mut new_value.key)
+                                    .hint_text("new form key")
+                                    .text_color(style.text_color().main)
+                                    .background_color(style.details_panel().strong)
+                                    .min_size(vec2(200., 30.))
+                                    .vertical_align(Align::Center),
                             );
 
+                            ui.style_mut().spacing.button_padding = vec2(10., 8.);
                             ComboBox::from_id_salt(format!("form-data-field-type-new"))
                                 .selected_text(new_value.field_type.to_string())
-                                .width(50.)
+                                .width(20.)
                                 .show_ui(ui, |ui| {
+                                    ui.style_mut().spacing.button_padding = vec2(10., 5.);
+
                                     let field_type_text = ui.selectable_value(
                                         &mut new_value.field_type,
                                         FormFieldType::Text,
@@ -755,8 +789,12 @@ impl RequestDetailsPanel {
 
                             let new_header_val_resp = ui.add(
                                 TextEdit::singleline(&mut new_value.value)
-                                    .desired_width(ui.available_width() - 25.)
-                                    .hint_text("new form value"),
+                                    .desired_width(ui.available_width() - 45.)
+                                    .text_color(style.text_color().main)
+                                    .background_color(style.details_panel().strong)
+                                    .hint_text("new form value")
+                                    .min_size(vec2(ui.available_width() - 45., 30.))
+                                    .vertical_align(Align::Center),
                             );
                             if new_header_key_resp.changed() || new_header_val_resp.changed() {
                                 if new_value.key != "" || new_value.value != "" {
@@ -1095,46 +1133,6 @@ impl RequestDetailsPanel {
                     };
                 });
             });
-        });
-    }
-}
-
-struct HorizontalRadioButton {}
-
-impl HorizontalRadioButton {
-    pub fn update(
-        ui: &mut Ui,
-        style: &Style,
-        current_value: &mut RequestDetails,
-        current_button: RequestDetails,
-    ) {
-        ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
-            ui.style_mut().spacing.item_spacing = vec2(0., 0.);
-            let btn = ui.add(
-                Button::new(
-                    RichText::new(&current_button.to_string()).color(style.text_color().main),
-                )
-                .fill(if *current_value == current_button {
-                    style.details_panel().weak
-                } else {
-                    style.details_panel().strong
-                })
-                .frame(true)
-                .min_size(vec2(20., 20.)),
-            );
-            if btn.clicked() {
-                *current_value = current_button.clone()
-            };
-            ui.style_mut().spacing.item_spacing = vec2(0., 0.);
-            if *current_value == current_button {
-                ui.style_mut().visuals.widgets.noninteractive.bg_stroke =
-                    Stroke::new(2., Color32::ORANGE);
-            };
-
-            ui.add_sized(
-                vec2(btn.intrinsic_size.unwrap().x, 0.),
-                Separator::default().horizontal(),
-            );
         });
     }
 }

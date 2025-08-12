@@ -1,26 +1,23 @@
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
-    vec::IntoIter,
 };
-
-use chrono::{DateTime, Local};
-use egui::{vec2, Color32, Pos2, Vec2};
 
 use crate::{
-    settings::{
-        options_settings::OptionsSettings,
-        ui_settings::{UISettings, UITheme},
-        Settings,
+    settings::Settings,
+    states::{
+        events::Events,
+        main_page::{entity::Entity, MainPage},
+        options::Options,
+        style::Style,
     },
-    states::main_page::{entity::Entity, MainPage},
-    ui::{
-        colors::{Palete, ThemeColors},
-        fonts::Fonts,
-    },
+    ui::colors::ThemeColors,
 };
 
+pub mod events;
 pub mod main_page;
+pub mod options;
+pub mod style;
 
 #[derive(Clone, Debug)]
 pub struct States {
@@ -192,256 +189,7 @@ pub enum Theme {
     Dark(ThemeColors),
 }
 
-#[derive(Debug, Clone)]
-pub struct Style {
-    pub theme: Theme,
-    pub fonts: Fonts,
-}
-
-impl From<&UISettings> for Style {
-    fn from(value: &UISettings) -> Self {
-        let theme = match value.theme {
-            UITheme::Light => Theme::Light(ThemeColors::light()),
-            UITheme::Dark => Theme::Dark(ThemeColors::dark()),
-        };
-        Self {
-            theme,
-            fonts: Fonts::new(),
-        }
-    }
-}
-
-impl Style {
-    pub fn to_dark_theme(&mut self) {
-        self.theme = Theme::Dark(ThemeColors::dark())
-    }
-
-    pub fn to_light_theme(&mut self) {
-        self.theme = Theme::Light(ThemeColors::light())
-    }
-    //
-
-    pub fn menu_bar(&self) -> &Palete {
-        match &self.theme {
-            Theme::Light(theme_colors) => &theme_colors.menu_bar,
-            Theme::Dark(theme_colors) => &theme_colors.menu_bar,
-        }
-    }
-    pub fn bottom_panel(&self) -> &Palete {
-        match &self.theme {
-            Theme::Light(theme_colors) => &theme_colors.bottom_panel,
-            Theme::Dark(theme_colors) => &theme_colors.bottom_panel,
-        }
-    }
-    pub fn right_panel(&self) -> &Palete {
-        match &self.theme {
-            Theme::Light(theme_colors) => &theme_colors.right_panel,
-            Theme::Dark(theme_colors) => &theme_colors.right_panel,
-        }
-    }
-    pub fn color_selected_entity(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.selected_entity,
-            Theme::Dark(theme_colors) => theme_colors.selected_entity,
-        }
-    }
-
-    pub fn color_multiline_text_edit(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.multiline_text_edit,
-            Theme::Dark(theme_colors) => theme_colors.multiline_text_edit,
-        }
-    }
-    pub fn color_single_text_edit(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.single_text_edit,
-            Theme::Dark(theme_colors) => theme_colors.single_text_edit,
-        }
-    }
-    pub fn details_panel(&self) -> &Palete {
-        match &self.theme {
-            Theme::Light(theme_colors) => &theme_colors.details_panel,
-            Theme::Dark(theme_colors) => &theme_colors.details_panel,
-        }
-    }
-    pub fn text_color(&self) -> &Palete {
-        match &self.theme {
-            Theme::Light(theme_colors) => &theme_colors.text_color,
-            Theme::Dark(theme_colors) => &theme_colors.text_color,
-        }
-    }
-    //
-
-    pub fn color_main(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.main,
-            Theme::Dark(theme_colors) => theme_colors.main,
-        }
-    }
-    pub fn left_panel(&self) -> &Palete {
-        match &self.theme {
-            Theme::Light(theme_colors) => &theme_colors.left_panel,
-            Theme::Dark(theme_colors) => &theme_colors.left_panel,
-        }
-    }
-
-    pub fn color_secondary(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.secondary,
-            Theme::Dark(theme_colors) => theme_colors.secondary,
-        }
-    }
-
-    pub fn color_danger(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.danger,
-            Theme::Dark(theme_colors) => theme_colors.danger,
-        }
-    }
-
-    pub fn color_light(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.light,
-            Theme::Dark(theme_colors) => theme_colors.light,
-        }
-    }
-
-    pub fn color_lighter(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.lighter,
-            Theme::Dark(theme_colors) => theme_colors.lighter,
-        }
-    }
-
-    pub fn color_success(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.success,
-            Theme::Dark(theme_colors) => theme_colors.success,
-        }
-    }
-
-    pub fn color_warning(&self) -> Color32 {
-        match &self.theme {
-            Theme::Light(theme_colors) => theme_colors.warning,
-            Theme::Dark(theme_colors) => theme_colors.warning,
-        }
-    }
-    pub fn is_dark_theme(&self) -> bool {
-        match self.theme {
-            Theme::Light(_) => false,
-            Theme::Dark(_) => true,
-        }
-    }
-}
-
 #[derive(Clone, Debug)]
 pub enum Page {
     MAIN,
-}
-
-#[derive(Clone, Debug)]
-pub struct Options {
-    pub window_size: Vec2,
-    pub window_position: Option<Pos2>,
-}
-
-impl From<&OptionsSettings> for Options {
-    fn from(value: &OptionsSettings) -> Self {
-        let window_position = if let Some(pos) = value.window_position {
-            Some(Pos2 { x: pos.0, y: pos.1 })
-        } else {
-            None
-        };
-        Self {
-            window_size: vec2(value.window_size.0, value.window_size.1),
-            window_position,
-        }
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct Events {
-    items: Vec<Event>,
-}
-
-impl Events {
-    pub fn new() -> Self {
-        Self { items: vec![] }
-    }
-    pub fn event_info(&mut self, msg: &String) {
-        self.items.push(Event::info(msg));
-    }
-
-    pub fn event_warning(&mut self, msg: &String) {
-        self.items.push(Event::warning(msg));
-    }
-
-    pub fn event_error(&mut self, msg: &String) {
-        self.items.push(Event::error(msg));
-    }
-
-    pub fn clear_events(&mut self) {
-        self.items.clear();
-    }
-
-    pub fn len(&self) -> usize {
-        self.items.len()
-    }
-
-    pub fn get(&self, i: usize) -> &Event {
-        &self.items[i]
-    }
-}
-
-impl IntoIterator for Events {
-    type Item = Event;
-
-    type IntoIter = IntoIter<Self::Item>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        self.items.into_iter()
-    }
-}
-
-/// Events across application
-#[derive(Debug, Clone)]
-pub enum Event {
-    Info(EventData),
-    Warning(EventData),
-    Error(EventData),
-}
-
-impl Event {
-    pub fn info(msg: &String) -> Self {
-        Self::Info(EventData {
-            message: msg.clone(),
-            timestamp: Local::now(),
-        })
-    }
-    pub fn warning(msg: &String) -> Self {
-        Self::Warning(EventData {
-            message: msg.clone(),
-            timestamp: Local::now(),
-        })
-    }
-    pub fn error(msg: &String) -> Self {
-        Self::Error(EventData {
-            message: msg.clone(),
-            timestamp: Local::now(),
-        })
-    }
-
-    pub fn get_data(&self) -> &EventData {
-        match self {
-            Event::Info(event_data) => event_data,
-            Event::Warning(event_data) => event_data,
-            Event::Error(event_data) => event_data,
-        }
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct EventData {
-    pub message: String,
-    pub timestamp: DateTime<Local>,
 }

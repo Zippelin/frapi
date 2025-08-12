@@ -12,6 +12,7 @@ pub mod fonts;
 pub mod icons;
 mod main_menu;
 mod main_page;
+pub mod widgets;
 
 /// UI states of data and window
 /// Add to `fn controls()` - to add mode keybinding shortcuts

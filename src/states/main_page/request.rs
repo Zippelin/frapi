@@ -15,12 +15,12 @@ use crate::{
         HttpVersionSetting, RequestHttpSetupSettings, RequestWsSetupSettings,
     },
     states::{
+        events::Events,
         main_page::{
             generics::{CountedText, Header},
             request::request_data::{BodyFromData, FormFieldType, RequestData},
             response::Response,
         },
-        Events,
     },
 };
 

@@ -10,7 +10,7 @@ use crate::{
     settings::main_settings::entity::request_settings::{
         method_settigns::Method, protocol_settings::Protocol,
     },
-    states::{States, Style},
+    states::{style::Style, States},
     ui::icons::Icon,
 };
 

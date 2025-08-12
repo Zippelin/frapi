@@ -5,7 +5,10 @@ use egui::{
     TextWrapMode, Ui, WidgetText,
 };
 
-use crate::states::{Event, EventData, States};
+use crate::states::{
+    events::{Event, EventData},
+    States,
+};
 
 pub struct RightPanelEvents {}
 
@@ -19,7 +22,7 @@ impl RightPanelEvents {
             .width_range(100.0..=500.)
             .frame(
                 Frame::new()
-                    .fill(states.style.color_secondary())
+                    .fill(states.style.right_panel_unfold().main)
                     .inner_margin(Margin::same(5)),
             )
             .show(ctx, |ui| {
@@ -27,7 +30,7 @@ impl RightPanelEvents {
                     ui.add(
                         Label::new(WidgetText::RichText(Arc::new(
                             RichText::new(format!("Events: [{}]", states.events_count()))
-                                .color(states.style.color_main()),
+                                .color(states.style.text_color().main),
                         )))
                         .selectable(false),
                     );
@@ -45,12 +48,12 @@ impl RightPanelEvents {
                     for i in (0..events.len()).rev() {
                         Frame::new()
                             .inner_margin(Margin::same(5))
-                            .fill(states.style.color_main())
+                            .fill(states.style.right_panel_unfold().main)
                             .show(ui, |ui| match events.get(i) {
                                 Event::Info(event_data) => self.update_info_event(
                                     ui,
                                     event_data,
-                                    states.style.color_secondary(),
+                                    states.style.text_color().main,
                                 ),
                                 Event::Warning(event_data) => self.update_warn_event(
                                     ui,

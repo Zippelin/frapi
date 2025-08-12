@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use crate::states::{
     main_page::response::{JsonViewType, Response},
-    Style,
+    style::Style,
 };
 
 pub struct JsonView {}
@@ -22,11 +22,26 @@ impl JsonView {
         ui.group(|ui| {
             ui.with_layout(Layout::top_down_justified(Align::RIGHT), |ui| {
                 ui.horizontal(|ui| {
-                    ui.style_mut().spacing.button_padding = vec2(5., 3.);
-                    let simple_view_btn = Button::new("Simple")
-                        .selected(response.data.json.view_type == JsonViewType::Simple);
-                    let complex_view_btn = Button::new("Complex")
-                        .selected(response.data.json.view_type == JsonViewType::Comlex);
+                    ui.style_mut().spacing.button_padding = vec2(10., 10.);
+                    let simple_view_btn = Button::new("Simple").fill(
+                        if response.data.json.view_type == JsonViewType::Simple {
+                            style.details_panel().strong
+                        } else {
+                            {
+                                style.details_panel().main
+                            }
+                        },
+                    );
+
+                    let complex_view_btn = Button::new("Complex").fill(
+                        if response.data.json.view_type == JsonViewType::Comlex {
+                            style.details_panel().strong
+                        } else {
+                            {
+                                style.details_panel().main
+                            }
+                        },
+                    );
 
                     if ui.add(complex_view_btn).clicked() {
                         response.data.json.view_type = JsonViewType::Comlex
@@ -49,11 +64,11 @@ impl JsonView {
 
     fn update_simple(&self, ui: &mut Ui, response: &Response, style: &Style) {
         ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            ScrollArea::vertical().show(ui, |ui| {
                 let mut text = response.data.json.simple.clone();
                 let te = TextEdit::multiline(&mut text)
                     .code_editor()
-                    .text_color(style.color_main())
+                    .text_color(style.text_color().main)
                     .desired_rows(20);
                 ui.add(te);
             })
@@ -63,7 +78,7 @@ impl JsonView {
     fn update_complex(&self, ui: &mut Ui, response: &Response, style: &Style) {
         ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
             if !response.data.json_is_exist() {
-                ui.label("{}");
+                ui.label(RichText::new("{}").color(style.text_color().main));
                 return;
             }
 
@@ -72,7 +87,7 @@ impl JsonView {
                 .max_height(300.)
                 .show(ui, |ui| {
                     Frame::default()
-                        .fill(style.color_secondary())
+                        .fill(style.details_panel().strong)
                         .show(ui, |ui| {
                             // Используется как пустой сепаратор
                             ui.add_sized(vec2(ui.available_width(), 1.), Label::new(""));

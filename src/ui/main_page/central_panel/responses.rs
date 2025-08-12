@@ -1,17 +1,22 @@
 use std::sync::Arc;
 
 use egui::{
-    text::LayoutJob, vec2, Align, CentralPanel, Color32, FontFamily, FontId, Frame, Grid, Label,
-    Layout, Margin, RichText, ScrollArea, TextEdit, TextFormat, TextWrapMode, Ui, WidgetText,
+    text::LayoutJob, vec2, Align, Button, CentralPanel, Color32, FontFamily, FontId, Frame, Grid,
+    Label, Layout, Margin, RichText, ScrollArea, TextEdit, TextFormat, TextWrapMode, Ui,
+    WidgetText,
 };
 
 use crate::{
     settings::main_settings::entity::request_settings::protocol_settings::Protocol,
     states::{
         main_page::response::{Response, ResponseView},
-        States, Style,
+        style::Style,
+        States,
     },
-    ui::{icons::Icon, main_page::central_panel::responses::json_view::JsonView},
+    ui::{
+        icons::Icon, main_page::central_panel::responses::json_view::JsonView,
+        widgets::radio_button::HorizontalRadioButton,
+    },
 };
 
 mod json_view;
@@ -28,34 +33,49 @@ impl ResponsesListPanel {
     }
 
     pub fn update(&self, ui: &mut Ui, states: &mut States) {
+        let request = states.main_page.selected_request_mut();
+
+        if request.is_none() {
+            return;
+        }
+
+        let request = request.unwrap();
+        let responses = request.responses.lock();
+
+        let protocol = &request.draft.protocol;
+        if responses.is_err() {
+            return;
+        }
+
+        let mut responses = responses.unwrap();
+
+        if responses.len() == 0 {
+            return;
+        }
+
         CentralPanel::default()
             .frame(
                 Frame::new()
-                    .fill(states.style.color_main())
+                    .fill(states.style.details_panel().main)
                     .inner_margin(Margin::same(10)),
             )
             .show_inside(ui, |ui| {
-                let request = states.main_page.selected_request_mut();
-
-                if request.is_none() {
-                    return;
-                }
-
-                let request = request.unwrap();
-                let responses = request.responses.lock();
-
-                let protocol = &request.draft.protocol;
-                if responses.is_err() {
-                    return;
-                }
-
-                let mut responses = responses.unwrap();
-
                 ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
                     ui.group(|ui| {
                         ui.with_layout(Layout::top_down_justified(Align::RIGHT), |ui| {
                             ui.horizontal(|ui| {
-                                if ui.button("Clear all").clicked() && responses.len() > 0 {
+                                ui.style_mut().spacing.button_padding = vec2(10., 10.);
+                                if ui
+                                    .add(
+                                        Button::new(
+                                            RichText::new("Clear all")
+                                                .color(states.style.text_color().main),
+                                        )
+                                        .fill(states.style.details_panel().weak),
+                                    )
+                                    .clicked()
+                                    && responses.len() > 0
+                                {
                                     responses.clear();
                                 }
                             })
@@ -92,7 +112,7 @@ impl ResponsesListPanel {
         if ui
             .selectable_label(
                 !response.is_folded,
-                self.get_response_header(!response.is_folded, protocol, &response),
+                self.get_response_header(!response.is_folded, protocol, &response, style),
             )
             .clicked()
         {
@@ -106,15 +126,27 @@ impl ResponsesListPanel {
 
     fn update_response_unfolded(&self, ui: &mut Ui, response: &mut Response, style: &Style) {
         ui.horizontal(|ui| {
-            ui.radio_value(&mut response.selected_view, ResponseView::RAW, "Raw");
+            HorizontalRadioButton::update(
+                ui,
+                style,
+                &mut response.selected_view,
+                ResponseView::RAW,
+            );
+
             if response.data.json_is_exist() {
-                ui.radio_value(&mut response.selected_view, ResponseView::JSON, "Json");
+                HorizontalRadioButton::update(
+                    ui,
+                    style,
+                    &mut response.selected_view,
+                    ResponseView::JSON,
+                );
             }
 
-            ui.radio_value(
+            HorizontalRadioButton::update(
+                ui,
+                style,
                 &mut response.selected_view,
                 ResponseView::HEADERS,
-                "Headers",
             );
         });
         match response.selected_view {
@@ -126,57 +158,81 @@ impl ResponsesListPanel {
                 ui.add(
                     TextEdit::multiline(&mut raw_text)
                         .code_editor()
-                        .text_color(style.color_main())
-                        .background_color(style.color_light()),
+                        .text_color(style.text_color().main)
+                        .background_color(style.details_panel().strong),
                 );
             }
             ResponseView::HEADERS => {
-                Frame::new()
-                    .inner_margin(Margin::same(5))
-                    .fill(style.color_main())
-                    .show(ui, |ui| {
-                        Grid::new(format!("response-headers-{}", response.time))
-                            .num_columns(2)
-                            .spacing(vec2(2., 5.))
-                            .min_col_width(100.)
-                            .striped(true)
+                ui.with_layout(Layout::top_down_justified(Align::Center), |ui| {
+                    ScrollArea::vertical().max_height(200.).show(ui, |ui| {
+                        Frame::new()
+                            .inner_margin(Margin::same(5))
+                            .fill(style.details_panel().weak)
                             .show(ui, |ui| {
-                                if response.data.redictection_url.len() > 0 {
-                                    ui.add(
-                                        Label::new("Redirect URL").wrap_mode(TextWrapMode::Wrap),
-                                    );
+                                Grid::new(format!("response-headers-{}", response.time))
+                                    .num_columns(2)
+                                    .spacing(vec2(2., 5.))
+                                    .min_col_width(100.)
+                                    .max_col_width(ui.available_width() / 2.)
+                                    .striped(true)
+                                    .show(ui, |ui| {
+                                        ui.label("Header Key");
+                                        ui.label("Header Value");
+                                        ui.end_row();
 
-                                    ui.add(
-                                        Label::new(WidgetText::RichText(Arc::new(
-                                            RichText::new(response.data.redictection_url.clone())
-                                                .font(style.fonts.label_strong())
-                                                .strong(),
-                                        )))
-                                        .wrap_mode(TextWrapMode::Wrap),
-                                    );
+                                        ui.separator();
+                                        ui.separator();
+                                        ui.end_row();
 
-                                    ui.end_row();
-                                }
+                                        if response.data.redictection_url.len() > 0 {
+                                            ui.add(
+                                                Label::new(
+                                                    RichText::new("Redirect URL")
+                                                        .color(style.text_color().main),
+                                                )
+                                                .wrap_mode(TextWrapMode::Wrap),
+                                            );
 
-                                for header in &response.data.headers {
-                                    ui.add(
-                                        Label::new(header.key.clone())
-                                            .wrap_mode(TextWrapMode::Wrap),
-                                    );
+                                            ui.add(
+                                                Label::new(WidgetText::RichText(Arc::new(
+                                                    RichText::new(
+                                                        response.data.redictection_url.clone(),
+                                                    )
+                                                    .font(style.fonts.label_strong())
+                                                    .color(style.text_color().main)
+                                                    .strong(),
+                                                )))
+                                                .wrap_mode(TextWrapMode::Wrap),
+                                            );
 
-                                    ui.add(
-                                        Label::new(WidgetText::RichText(Arc::new(
-                                            RichText::new(header.value.clone())
-                                                .font(style.fonts.label_strong())
-                                                .strong(),
-                                        )))
-                                        .wrap_mode(TextWrapMode::Wrap),
-                                    );
+                                            ui.end_row();
+                                        }
 
-                                    ui.end_row();
-                                }
-                            })
+                                        for header in &response.data.headers {
+                                            ui.add(
+                                                Label::new(
+                                                    RichText::new(header.key.clone())
+                                                        .color(style.text_color().main),
+                                                )
+                                                .wrap_mode(TextWrapMode::Wrap),
+                                            );
+
+                                            ui.add(
+                                                Label::new(WidgetText::RichText(Arc::new(
+                                                    RichText::new(header.value.clone())
+                                                        .font(style.fonts.label_strong())
+                                                        .color(style.text_color().main)
+                                                        .strong(),
+                                                )))
+                                                .wrap_mode(TextWrapMode::Wrap),
+                                            );
+
+                                            ui.end_row();
+                                        }
+                                    })
+                            });
                     });
+                });
             }
         };
     }
@@ -186,6 +242,7 @@ impl ResponsesListPanel {
         is_selected: bool,
         protocol: &Protocol,
         response: &Response,
+        style: &Style,
     ) -> LayoutJob {
         let mut job = LayoutJob::default();
         let icon = if is_selected {
@@ -207,7 +264,7 @@ impl ResponsesListPanel {
             &format!("{}", response.time.format("%Y-%m-%d %H:%M:%S")),
             5.,
             TextFormat {
-                color: Color32::LIGHT_GRAY,
+                color: style.text_color().main,
                 font_id: FontId::new(13.0, FontFamily::Proportional),
                 ..Default::default()
             },

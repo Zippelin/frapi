@@ -71,7 +71,7 @@ impl CentralPanel {
             "Enjoy Frapi :)",
             0.,
             TextFormat {
-                color: states.style.color_light(),
+                color: states.style.text_color().weak,
                 font_id: states.style.fonts.header1(),
 
                 ..Default::default()

@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use chrono::{DateTime, Local};
 use serde_json::Value;
 use tokio_tungstenite::tungstenite::Utf8Bytes;
@@ -220,4 +222,14 @@ pub enum ResponseView {
     JSON,
     RAW,
     HEADERS,
+}
+
+impl Display for ResponseView {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ResponseView::JSON => write!(f, "Json"),
+            ResponseView::RAW => write!(f, "Raw"),
+            ResponseView::HEADERS => write!(f, "Headers"),
+        }
+    }
 }
