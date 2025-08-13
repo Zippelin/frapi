@@ -244,9 +244,9 @@ mod tests {
         main_settings::entity::{
             collection_settings::CollectionSettings,
             request_settings::{
-                body_settings::RequestBodySettigns, method_settigns::Method,
-                protocol_settings::Protocol, request_setup_settings::RequestSetupSettings, Header,
-                RequestSettings,
+                authotization_settings::AuthorizationType, body_settings::RequestBodySettigns,
+                method_settigns::Method, protocol_settings::Protocol,
+                request_setup_settings::RequestSetupSettings, Header, RequestSettings,
             },
             Entity,
         },
@@ -254,6 +254,14 @@ mod tests {
     };
 
     use super::*;
+
+    // Test settings path selection
+    #[test]
+    fn test_default_settings_path() {
+        let path = default_settings_path();
+        assert!(!path.is_empty());
+        assert!(path.contains(".frapi") || path == "./");
+    }
 
     #[test]
     fn generte_fake_cache() -> Result<(), std::io::Error> {
@@ -298,6 +306,7 @@ mod tests {
             body: RequestBodySettigns::default(),
             message: "".into(),
             setup: RequestSetupSettings::http(),
+            authorization_type: AuthorizationType::None,
         };
 
         let request_1 = RequestSettings {
@@ -315,6 +324,7 @@ mod tests {
             body: RequestBodySettigns::default(),
             message: "".into(),
             setup: RequestSetupSettings::http(),
+            authorization_type: AuthorizationType::None,
         };
 
         let request_2 = RequestSettings {
@@ -332,6 +342,7 @@ mod tests {
             body: RequestBodySettigns::default(),
             message: "".into(),
             setup: RequestSetupSettings::http(),
+            authorization_type: AuthorizationType::None,
         };
 
         let collection_1 = CollectionSettings {
@@ -356,6 +367,7 @@ mod tests {
             body: RequestBodySettigns::default(),
             message: "".into(),
             setup: RequestSetupSettings::http(),
+            authorization_type: AuthorizationType::None,
         };
 
         let collection_2 = CollectionSettings {
@@ -380,6 +392,7 @@ mod tests {
             body: RequestBodySettigns::default(),
             message: "".into(),
             setup: RequestSetupSettings::http(),
+            authorization_type: AuthorizationType::None,
         };
 
         let main_page = MainPageSettings {

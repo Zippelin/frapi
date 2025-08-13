@@ -1,14 +1,15 @@
 use std::sync::Arc;
 
 use egui::{
-    vec2, Align, Button, Color32, ComboBox, CornerRadius, Frame, Label, Layout, Margin, RichText,
-    ScrollArea, Stroke, TextEdit, TopBottomPanel, Ui, WidgetText,
+    containers::menu::MenuButton, vec2, Align, Button, Color32, ComboBox, CornerRadius, Frame,
+    Label, Layout, Margin, RichText, ScrollArea, Stroke, TextEdit, TopBottomPanel, Ui, WidgetText,
 };
 use rfd::FileDialog;
 
 use crate::{
     settings::main_settings::entity::request_settings::{
-        method_settigns::Method, protocol_settings::Protocol,
+        authotization_settings::AuthorizationType, method_settigns::Method,
+        protocol_settings::Protocol,
     },
     states::{
         main_page::{
@@ -73,6 +74,13 @@ impl RequestDetailsPanel {
                             ui,
                             &states.style,
                             &mut request.visible_details,
+                            RequestDetails::Authorization,
+                        );
+
+                        HorizontalRadioButton::update(
+                            ui,
+                            &states.style,
+                            &mut request.visible_details,
                             RequestDetails::QueryParams,
                         );
                     }
@@ -111,6 +119,7 @@ impl RequestDetailsPanel {
                         RequestDetails::QueryParams => self.update_query_params(ui, states),
                         RequestDetails::Message => self.update_message(ui, states),
                         RequestDetails::Setup => self.update_setup(ui, states),
+                        RequestDetails::Authorization => self.update_authotization(ui, states),
                     };
                 };
 
@@ -118,6 +127,112 @@ impl RequestDetailsPanel {
                     ui.add_space(ui.available_height());
                 }
             })
+        });
+    }
+
+    /// Draw Auth Panel
+    fn update_authotization(&self, ui: &mut Ui, states: &mut States) {
+        ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
+            ui.horizontal(|ui| {
+                let request = states.main_page.selected_request_mut().unwrap();
+
+                ui.add_space(5.);
+
+                ui.style_mut().spacing.button_padding = vec2(10., 10.);
+
+                let mut menu_button = MenuButton::new(request.draft.authorization_type.to_string());
+
+                menu_button.button = menu_button
+                    .button
+                    .corner_radius(CornerRadius::same(5))
+                    .frame(true)
+                    .min_size(vec2(100., 30.))
+                    .stroke(Stroke::new(1., states.style.text_color().main));
+
+                menu_button.ui(ui, |ui| {
+                    ui.style_mut().spacing.button_padding = vec2(5., 5.);
+
+                    let auth_types = [
+                        (
+                            "No Authorization",
+                            AuthorizationType::none(),
+                            request.draft.authorization_type.is_none(),
+                            "No Authorization",
+                        ),
+                        (
+                            "Basic",
+                            AuthorizationType::basic("".into(), "".into()),
+                            request.draft.authorization_type.is_basic(),
+                            "Basic Authorization",
+                        ),
+                        (
+                            "Bearer",
+                            AuthorizationType::bearer("".into()),
+                            request.draft.authorization_type.is_bearer(),
+                            "Bearer Authorization",
+                        ),
+                    ];
+                    for (label, auth_type, is_selected, hover_text) in auth_types.iter() {
+                        let text = if *is_selected {
+                            format!("{} {}", Icon::check(), label)
+                        } else {
+                            label.to_string()
+                        };
+                        if ui
+                            .button(RichText::new(text))
+                            .on_hover_text(*hover_text)
+                            .clicked()
+                        {
+                            request.draft.authorization_type = auth_type.clone();
+                            request.is_changed = true;
+                        }
+                    }
+                });
+
+                match &mut request.draft.authorization_type {
+                    AuthorizationType::None => {
+                        ui.add(Label::new(
+                            states
+                                .style
+                                .fonts
+                                .label_text("No Authorization Data needed"),
+                        ));
+                    }
+                    AuthorizationType::Basic { name, password } => {
+                        ui.vertical(|ui| {
+                            ui.add(
+                                TextEdit::singleline(name)
+                                    .hint_text("Username")
+                                    .desired_width(200.)
+                                    .text_color(states.style.text_color().main)
+                                    .background_color(states.style.details_panel().weak)
+                                    .min_size(vec2(200., 30.))
+                                    .vertical_align(Align::Center),
+                            );
+                            ui.add(
+                                TextEdit::singleline(password)
+                                    .hint_text("Password")
+                                    .desired_width(200.)
+                                    .text_color(states.style.text_color().main)
+                                    .background_color(states.style.details_panel().weak)
+                                    .min_size(vec2(200., 30.))
+                                    .vertical_align(Align::Center),
+                            );
+                        });
+                    }
+                    AuthorizationType::Bearer { token } => {
+                        ui.add(
+                            TextEdit::singleline(token)
+                                .hint_text("Token")
+                                .desired_width(200.)
+                                .text_color(states.style.text_color().main)
+                                .background_color(states.style.details_panel().weak)
+                                .min_size(vec2(400., 30.))
+                                .vertical_align(Align::Center),
+                        );
+                    }
+                };
+            });
         });
     }
 

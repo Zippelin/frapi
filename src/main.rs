@@ -16,7 +16,6 @@ pub struct Frapi {
 }
 
 // TODO: add server side abilities
-// TODO: add drag and drop for entities list
 impl Frapi {
     pub fn new() -> Self {
         let settings = Settings::load();

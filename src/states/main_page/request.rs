@@ -239,9 +239,12 @@ impl Request {
     }
 }
 
+
+
 /// Request details currently shown on UI
 #[derive(Debug, Clone, PartialEq)]
 pub enum RequestDetails {
+    Authorization,
     Header,
     Body,
     QueryParams,
@@ -257,6 +260,7 @@ impl Display for RequestDetails {
             RequestDetails::QueryParams => write!(f, "Query Params"),
             RequestDetails::Message => write!(f, "Message"),
             RequestDetails::Setup => write!(f, "Setup"),
+            RequestDetails::Authorization => write!(f, "Authorization"),
         }
     }
 }

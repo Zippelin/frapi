@@ -3,12 +3,14 @@ use serde_json::Value;
 
 use crate::{
     settings::main_settings::entity::request_settings::{
-        body_settings::RequestBodySettigns, method_settigns::Method, protocol_settings::Protocol,
+        authotization_settings::AuthorizationType, body_settings::RequestBodySettigns,
+        method_settigns::Method, protocol_settings::Protocol,
         request_setup_settings::RequestSetupSettings,
     },
     states::main_page::{generics::Header as StateHeader, request::Request as StateRequest},
 };
 
+pub mod authotization_settings;
 pub mod body_settings;
 pub mod method_settigns;
 pub mod protocol_settings;
@@ -25,6 +27,7 @@ pub struct RequestSettings {
     pub body: RequestBodySettigns,
     pub message: String,
     pub setup: RequestSetupSettings,
+    pub authorization_type: AuthorizationType,
 }
 
 impl From<&StateRequest> for RequestSettings {
@@ -45,6 +48,7 @@ impl From<&StateRequest> for RequestSettings {
             body: RequestBodySettigns::from(&value.draft.body),
             message: value.draft.message.message.clone(),
             setup: RequestSetupSettings::from(&value.draft.setup),
+            authorization_type: value.draft.authorization_type.clone(),
         }
     }
 }
@@ -67,6 +71,7 @@ impl RequestSettings {
             body: RequestBodySettigns::from(&value.original.body),
             message: value.original.message.message.clone(),
             setup: RequestSetupSettings::from(&value.original.setup),
+            authorization_type: value.original.authorization_type.clone(),
         }
     }
 }

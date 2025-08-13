@@ -32,7 +32,8 @@ use tokio_tungstenite::connect_async;
 
 use crate::{
     settings::main_settings::entity::request_settings::{
-        method_settigns::Method, protocol_settings::Protocol,
+        authotization_settings::AuthorizationType, method_settigns::Method,
+        protocol_settings::Protocol,
     },
     states::{
         events::Events,
@@ -161,6 +162,7 @@ pub struct CommandExecute {
     pub headers: Vec<Header>,
     pub body: RequestBody,
     pub message: String,
+    pub authorization: AuthorizationType,
 }
 
 /// From RequestData -> command to execute on executor
@@ -181,6 +183,7 @@ impl From<&RequestData> for CommandExecute {
             headers,
             body: value.body.clone(),
             message: value.message.message.clone(),
+            authorization: value.authorization_type.clone(),
         }
     }
 }
@@ -360,6 +363,16 @@ impl Executor {
                     let client = builder.build().unwrap();
 
                     let mut result = client.request(command_execute.method.into(), uri.clone());
+
+                    match command_execute.authorization {
+                        AuthorizationType::None => {}
+                        AuthorizationType::Basic { name, password } => {
+                            result = result.basic_auth(name, Some(password));
+                        }
+                        AuthorizationType::Bearer { token } => {
+                            result = result.bearer_auth(token);
+                        }
+                    };
 
                     // Settings BODY part
                     if command_execute.body.raw.rows > 0 {

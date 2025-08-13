@@ -2,6 +2,7 @@ use std::fmt::Display;
 
 use crate::{
     settings::main_settings::entity::request_settings::{
+        authotization_settings::AuthorizationType,
         body_settings::{FormFieldTypeSettings, RequestBodySettigns},
         method_settigns::Method,
         protocol_settings::Protocol,
@@ -17,6 +18,7 @@ use crate::{
 #[derive(Debug, Clone)]
 pub struct RequestData {
     pub name: String,
+    pub authorization_type: AuthorizationType,
     pub protocol: Protocol,
     pub method: Method,
     pub uri: String,
@@ -66,6 +68,7 @@ impl From<&RequestSettings> for RequestData {
             query_params: vec![],
             message,
             setup: RequestSetup::from(&value.setup),
+            authorization_type: AuthorizationType::None,
         };
         data.parse_query_params();
         data
@@ -84,6 +87,7 @@ impl RequestData {
             query_params: vec![],
             message: CountedText::default(),
             setup: RequestSetup::default(),
+            authorization_type: AuthorizationType::None,
         }
     }
     /// Copy from other Self.

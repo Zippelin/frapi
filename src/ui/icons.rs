@@ -18,6 +18,9 @@ impl Icon {
     pub fn list() -> String {
         "☰".into()
     }
+    pub fn check() -> String {
+        format!("\u{2714}")
+    }
 
     pub fn trash_black() -> ImageSource<'static> {
         include_image!("../../assets/trash-black.png")
