@@ -11,7 +11,6 @@ impl Fonts {
         Self {}
     }
 
-    // ++
     pub fn search_text_edit(&self) -> FontSelection {
         FontSelection::FontId(FontId {
             size: 16.,
@@ -25,6 +24,7 @@ impl Fonts {
             family: FontFamily::Monospace,
         })
     }
+
     pub fn textedit_collection_desc(&self) -> FontSelection {
         FontSelection::FontId(FontId {
             size: 18.,
@@ -38,6 +38,7 @@ impl Fonts {
             family: FontFamily::Monospace,
         })
     }
+
     pub fn textedit_small(&self) -> FontSelection {
         FontSelection::FontId(FontId {
             size: 12.,
@@ -45,7 +46,6 @@ impl Fonts {
         })
     }
 
-    // ++
     pub fn menu_text(&self, text: &str) -> RichText {
         RichText::new(text).monospace().strong().size(14.)
     }

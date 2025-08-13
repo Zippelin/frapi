@@ -39,7 +39,13 @@ impl RightPanel {
                             Button::new(
                                 RichText::new(Icon::list()).color(states.style.text_color().main),
                             )
-                            .fill(states.style.right_panel().weak),
+                            .fill(
+                                if states.main_page.right_panel.is_events_panel() {
+                                    states.style.right_panel().weak
+                                } else {
+                                    states.style.right_panel().main
+                                },
+                            ),
                         )
                         .clicked()
                     {

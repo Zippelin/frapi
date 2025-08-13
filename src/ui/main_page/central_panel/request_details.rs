@@ -188,9 +188,9 @@ impl RequestDetailsPanel {
                         )))
                         .corner_radius(CornerRadius::ZERO)
                         .fill(if setup.use_cookies {
-                            states.style.details_panel().strong
-                        } else {
                             states.style.details_panel().weak
+                        } else {
+                            states.style.details_panel().main
                         }),
                     )
                     .clicked()
@@ -205,7 +205,7 @@ impl RequestDetailsPanel {
                         )))
                         .corner_radius(CornerRadius::ZERO)
                         .fill(if setup.use_cookies {
-                            states.style.details_panel().strong
+                            states.style.details_panel().main
                         } else {
                             states.style.details_panel().weak
                         }),
@@ -237,10 +237,10 @@ impl RequestDetailsPanel {
                             RichText::new("true").color(states.style.text_color().main),
                         )))
                         .corner_radius(CornerRadius::ZERO)
-                        .fill(if setup.use_cookies {
-                            states.style.details_panel().strong
-                        } else {
+                        .fill(if setup.use_redirects {
                             states.style.details_panel().weak
+                        } else {
+                            states.style.details_panel().main
                         }),
                     )
                     .clicked()
@@ -254,8 +254,8 @@ impl RequestDetailsPanel {
                             RichText::new("false").color(states.style.text_color().main),
                         )))
                         .corner_radius(CornerRadius::ZERO)
-                        .fill(if setup.use_cookies {
-                            states.style.details_panel().strong
+                        .fill(if setup.use_redirects {
+                            states.style.details_panel().main
                         } else {
                             states.style.details_panel().weak
                         }),

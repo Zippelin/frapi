@@ -96,8 +96,9 @@ impl JsonView {
                                 Value::Object(map) => {
                                     CollapsingHeader::new(WidgetText::RichText(Arc::new(
                                         RichText::new("[root object]")
-                                            .color(Color32::LIGHT_GRAY)
-                                            .size(11.),
+                                            .color(style.text_color().main)
+                                            .size(11.)
+                                            .strong(),
                                     )))
                                     .default_open(true)
                                     .id_salt(format!("{:#?}", map))
@@ -106,36 +107,41 @@ impl JsonView {
                                             match map_value {
                                                 Value::Null => {
                                                     ui.horizontal(|ui| {
-                                                        ui.add(self.label_for_key(&map_key));
+                                                        ui.add(self.label_for_key(&map_key, style));
                                                         ui.add(self.label_for_straight_value(
                                                             &"null".to_string(),
+                                                            style,
                                                         ));
                                                     });
                                                     continue;
                                                 }
                                                 Value::Bool(val) => {
-                                                    let label = self.label_for_key(&map_key);
+                                                    let label = self.label_for_key(&map_key, style);
                                                     ui.horizontal(|ui| {
                                                         ui.add(label);
                                                         ui.add(self.label_for_straight_value(
                                                             &val.to_string(),
+                                                            style,
                                                         ));
                                                     });
                                                     continue;
                                                 }
                                                 Value::Number(number) => {
                                                     ui.horizontal(|ui| {
-                                                        ui.add(self.label_for_key(&map_key));
+                                                        ui.add(self.label_for_key(&map_key, style));
                                                         ui.add(self.label_for_straight_value(
                                                             &number.to_string(),
+                                                            style,
                                                         ));
                                                     });
                                                     continue;
                                                 }
                                                 Value::String(val) => {
                                                     ui.horizontal(|ui| {
-                                                        ui.add(self.label_for_key(&map_key));
-                                                        ui.add(self.label_for_text_value(&val));
+                                                        ui.add(self.label_for_key(&map_key, style));
+                                                        ui.add(
+                                                            self.label_for_text_value(&val, style),
+                                                        );
                                                     });
                                                     continue;
                                                 }
@@ -144,7 +150,9 @@ impl JsonView {
                                                         Layout::top_down_justified(Align::LEFT),
                                                         |ui| {
                                                             CollapsingHeader::new(
-                                                                self.text_for_vec_key(&map_key),
+                                                                self.text_for_vec_key(
+                                                                    &map_key, style,
+                                                                ),
                                                             )
                                                             .default_open(true)
                                                             .id_salt(format!(
@@ -153,7 +161,7 @@ impl JsonView {
                                                             ))
                                                             .show(ui, |ui| {
                                                                 self.update_fold_tree(
-                                                                    ui, &map_value,
+                                                                    ui, &map_value, style,
                                                                 );
                                                             });
                                                         },
@@ -164,7 +172,9 @@ impl JsonView {
                                                         Layout::top_down(Align::LEFT),
                                                         |ui| {
                                                             CollapsingHeader::new(
-                                                                self.text_for_obj_key(&map_key),
+                                                                self.text_for_obj_key(
+                                                                    &map_key, style,
+                                                                ),
                                                             )
                                                             .default_open(true)
                                                             .id_salt(format!(
@@ -173,7 +183,7 @@ impl JsonView {
                                                             ))
                                                             .show(ui, |ui| {
                                                                 self.update_fold_tree(
-                                                                    ui, &map_value,
+                                                                    ui, &map_value, style,
                                                                 );
                                                             });
                                                         },
@@ -192,36 +202,36 @@ impl JsonView {
         });
     }
 
-    fn update_fold_tree(&self, ui: &mut Ui, data: &Value) {
+    fn update_fold_tree(&self, ui: &mut Ui, data: &Value, style: &Style) {
         match data {
             Value::Array(items) => {
                 for i in 0..items.len() {
                     match &items[i] {
                         Value::Null => {
                             ui.horizontal(|ui| {
-                                ui.add(self.label_for_index(&i));
-                                ui.add(self.label_for_straight_value(&"null".to_string()));
+                                ui.add(self.label_for_index(&i, style));
+                                ui.add(self.label_for_straight_value(&"null".to_string(), style));
                             });
                             continue;
                         }
                         Value::Bool(val) => {
                             ui.horizontal(|ui| {
-                                ui.add(self.label_for_index(&i));
-                                ui.add(self.label_for_straight_value(&val.to_string()));
+                                ui.add(self.label_for_index(&i, style));
+                                ui.add(self.label_for_straight_value(&val.to_string(), style));
                             });
                             continue;
                         }
                         Value::Number(number) => {
                             ui.horizontal(|ui| {
-                                ui.add(self.label_for_index(&i));
-                                ui.add(self.label_for_straight_value(&number.to_string()));
+                                ui.add(self.label_for_index(&i, style));
+                                ui.add(self.label_for_straight_value(&number.to_string(), style));
                             });
                             continue;
                         }
                         Value::String(val) => {
                             ui.horizontal(|ui| {
-                                ui.add(self.label_for_index(&i));
-                                ui.add(self.label_for_text_value(&val.to_string()));
+                                ui.add(self.label_for_index(&i, style));
+                                ui.add(self.label_for_text_value(&val.to_string(), style));
                             });
                             continue;
                         }
@@ -229,12 +239,12 @@ impl JsonView {
                             ui.horizontal(|ui| {
                                 // ui.add(self.label_for_index(&i));
                                 ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
-                                    CollapsingHeader::new(self.text_for_index_as_vec(&i))
+                                    CollapsingHeader::new(self.text_for_index_as_vec(&i, style))
                                         .default_open(true)
                                         .id_salt(format!("{:#?}", items[i]))
                                         .show(ui, |ui| {
                                             for j in 0..inner_items.len() {
-                                                self.update_fold_tree(ui, &inner_items[j]);
+                                                self.update_fold_tree(ui, &inner_items[j], style);
                                             }
                                         });
                                 });
@@ -244,11 +254,11 @@ impl JsonView {
                             ui.horizontal(|ui| {
                                 // ui.add(self.label_for_index(&i));
                                 ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
-                                    CollapsingHeader::new(self.text_for_index_as_object(&i))
+                                    CollapsingHeader::new(self.text_for_index_as_object(&i, style))
                                         .default_open(true)
                                         .id_salt(format!("{:#?}", items[i]))
                                         .show(ui, |ui| {
-                                            self.update_fold_tree(ui, &items[i]);
+                                            self.update_fold_tree(ui, &items[i], style);
                                         });
                                 });
                             });
@@ -261,51 +271,51 @@ impl JsonView {
                     match field_value {
                         Value::Null => {
                             ui.horizontal(|ui| {
-                                ui.add(self.label_for_key(&field_key));
-                                ui.add(self.label_for_straight_value(&"null".to_string()));
+                                ui.add(self.label_for_key(&field_key, style));
+                                ui.add(self.label_for_straight_value(&"null".to_string(), style));
                             });
                             continue;
                         }
                         Value::Bool(val) => {
                             ui.horizontal(|ui| {
-                                ui.add(self.label_for_key(&field_key));
-                                ui.add(self.label_for_straight_value(&val.to_string()));
+                                ui.add(self.label_for_key(&field_key, style));
+                                ui.add(self.label_for_straight_value(&val.to_string(), style));
                             });
                             continue;
                         }
                         Value::Number(number) => {
                             ui.horizontal(|ui| {
-                                ui.add(self.label_for_key(&field_key));
-                                ui.add(self.label_for_straight_value(&number.to_string()));
+                                ui.add(self.label_for_key(&field_key, style));
+                                ui.add(self.label_for_straight_value(&number.to_string(), style));
                             });
                             continue;
                         }
                         Value::String(val) => {
                             ui.horizontal(|ui| {
-                                ui.add(self.label_for_key(&field_key));
-                                ui.add(self.label_for_text_value(val));
+                                ui.add(self.label_for_key(&field_key, style));
+                                ui.add(self.label_for_text_value(val, style));
                             });
                             continue;
                         }
                         Value::Array(inner_items) => {
                             ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
-                                CollapsingHeader::new(self.text_for_obj_key(&field_key))
+                                CollapsingHeader::new(self.text_for_obj_key(&field_key, style))
                                     .default_open(true)
                                     .id_salt(format!("{:#?}-{:#?}", &field_key, &field_value))
                                     .show(ui, |ui| {
                                         for j in 0..inner_items.len() {
-                                            self.update_fold_tree(ui, &inner_items[j]);
+                                            self.update_fold_tree(ui, &inner_items[j], style);
                                         }
                                     });
                             });
                         }
                         Value::Object(_) => {
                             ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
-                                CollapsingHeader::new(self.text_for_obj_key(&field_key))
+                                CollapsingHeader::new(self.text_for_obj_key(&field_key, style))
                                     .default_open(true)
                                     .id_salt(format!("{:#?}-{:#?}", &field_key, &field_value))
                                     .show(ui, |ui| {
-                                        self.update_fold_tree(ui, &field_value);
+                                        self.update_fold_tree(ui, &field_value, style);
                                     });
                             });
                         }
@@ -316,13 +326,13 @@ impl JsonView {
         }
     }
 
-    fn label_for_text_value(&self, text: &String) -> Label {
+    fn label_for_text_value(&self, text: &String, style: &Style) -> Label {
         let mut job = LayoutJob::default();
         job.append(
             "\"",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_BLUE,
+                color: style.text_color().main,
                 font_id: FontId::new(13.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -331,16 +341,17 @@ impl JsonView {
             &text,
             0.0,
             TextFormat {
-                color: Color32::LIGHT_GREEN,
+                color: style.color_success(),
                 font_id: FontId::new(13.0, FontFamily::Proportional),
                 ..Default::default()
             },
         );
+
         job.append(
             "\"",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_BLUE,
+                color: style.text_color().main,
                 font_id: FontId::new(13.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -349,7 +360,7 @@ impl JsonView {
             ",",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_YELLOW,
+                color: style.color_warning(),
                 font_id: FontId::new(13.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -357,14 +368,14 @@ impl JsonView {
         Label::new(WidgetText::LayoutJob(Arc::new(job)))
     }
 
-    fn label_for_straight_value(&self, text: &String) -> Label {
+    fn label_for_straight_value(&self, text: &String, style: &Style) -> Label {
         let mut job = LayoutJob::default();
 
         job.append(
             &text.clone(),
             0.0,
             TextFormat {
-                color: Color32::LIGHT_BLUE,
+                color: style.text_color().main,
                 font_id: FontId::new(13.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -373,7 +384,7 @@ impl JsonView {
             ",",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_YELLOW,
+                color: style.color_warning(),
                 font_id: FontId::new(13.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -382,14 +393,14 @@ impl JsonView {
         Label::new(WidgetText::LayoutJob(Arc::new(job)))
     }
 
-    fn label_for_index(&self, index: &usize) -> Label {
-        let mut job = self.text_for_index(index);
+    fn label_for_index(&self, index: &usize, style: &Style) -> Label {
+        let mut job = self.text_for_index(index, style);
 
         job.append(
             ":",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_YELLOW,
+                color: style.color_warning(),
                 font_id: FontId::new(11.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -397,14 +408,14 @@ impl JsonView {
         Label::new(WidgetText::LayoutJob(Arc::new(job)))
     }
 
-    fn text_for_index(&self, index: &usize) -> LayoutJob {
+    fn text_for_index(&self, index: &usize, style: &Style) -> LayoutJob {
         let mut job = LayoutJob::default();
 
         job.append(
             &index.to_string(),
             0.0,
             TextFormat {
-                color: Color32::DARK_GRAY,
+                color: style.text_color().main,
                 font_id: FontId::new(11.0, FontFamily::Monospace),
                 ..Default::default()
             },
@@ -413,14 +424,14 @@ impl JsonView {
         job
     }
 
-    fn text_for_index_as_object(&self, index: &usize) -> WidgetText {
-        let mut job = self.text_for_index(index);
+    fn text_for_index_as_object(&self, index: &usize, style: &Style) -> WidgetText {
+        let mut job = self.text_for_index(index, style);
 
         job.append(
             ":",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_GREEN,
+                color: style.color_success(),
                 font_id: FontId::new(12.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -430,7 +441,7 @@ impl JsonView {
             "[object]",
             15.0,
             TextFormat {
-                color: Color32::LIGHT_GRAY,
+                color: style.text_color().main,
                 font_id: FontId::new(11.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -438,14 +449,14 @@ impl JsonView {
         WidgetText::LayoutJob(Arc::new(job))
     }
 
-    fn text_for_index_as_vec(&self, index: &usize) -> WidgetText {
-        let mut job = self.text_for_index(index);
+    fn text_for_index_as_vec(&self, index: &usize, style: &Style) -> WidgetText {
+        let mut job = self.text_for_index(index, style);
 
         job.append(
             ":",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_GREEN,
+                color: style.color_success(),
                 font_id: FontId::new(12.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -455,7 +466,7 @@ impl JsonView {
             "[array]",
             15.0,
             TextFormat {
-                color: Color32::LIGHT_GRAY,
+                color: style.text_color().main,
                 font_id: FontId::new(11.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -464,13 +475,13 @@ impl JsonView {
         WidgetText::LayoutJob(Arc::new(job))
     }
 
-    fn label_for_key(&self, text: &String) -> Label {
+    fn label_for_key(&self, text: &String, style: &Style) -> Label {
         let mut job = LayoutJob::default();
         job.append(
             "\"",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_BLUE,
+                color: style.text_color().main,
                 font_id: FontId::new(12.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -479,7 +490,7 @@ impl JsonView {
             &text.clone(),
             0.0,
             TextFormat {
-                color: Color32::YELLOW,
+                color: style.text_color().main,
                 font_id: FontId::new(12.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -488,7 +499,7 @@ impl JsonView {
             "\"",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_BLUE,
+                color: style.text_color().main,
                 font_id: FontId::new(12.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -497,7 +508,7 @@ impl JsonView {
             ":",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_GREEN,
+                color: style.color_success(),
                 font_id: FontId::new(12.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -505,7 +516,7 @@ impl JsonView {
         Label::new(WidgetText::LayoutJob(Arc::new(job)))
     }
 
-    fn text_for_obj_key(&self, text: &String) -> WidgetText {
+    fn text_for_obj_key(&self, text: &String, style: &Style) -> WidgetText {
         let mut job = LayoutJob::default();
 
         if text.len() > 0 {
@@ -513,8 +524,9 @@ impl JsonView {
                 "\"",
                 0.0,
                 TextFormat {
-                    color: Color32::LIGHT_BLUE,
+                    color: style.text_color().main,
                     font_id: FontId::new(12.0, FontFamily::Proportional),
+
                     ..Default::default()
                 },
             );
@@ -531,7 +543,7 @@ impl JsonView {
                 "\"",
                 0.0,
                 TextFormat {
-                    color: Color32::LIGHT_BLUE,
+                    color: style.text_color().main,
                     font_id: FontId::new(12.0, FontFamily::Proportional),
                     ..Default::default()
                 },
@@ -540,7 +552,7 @@ impl JsonView {
                 ":",
                 0.0,
                 TextFormat {
-                    color: Color32::LIGHT_GREEN,
+                    color: style.color_success(),
                     font_id: FontId::new(12.0, FontFamily::Proportional),
                     ..Default::default()
                 },
@@ -551,7 +563,7 @@ impl JsonView {
             "[object]",
             15.0,
             TextFormat {
-                color: Color32::LIGHT_GRAY,
+                color: style.text_color().main,
                 font_id: FontId::new(11.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -560,13 +572,13 @@ impl JsonView {
         WidgetText::LayoutJob(Arc::new(job))
     }
 
-    fn text_for_vec_key(&self, text: &String) -> WidgetText {
+    fn text_for_vec_key(&self, text: &String, style: &Style) -> WidgetText {
         let mut job = LayoutJob::default();
         job.append(
             "\"",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_BLUE,
+                color: style.text_color().main,
                 font_id: FontId::new(12.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -584,7 +596,7 @@ impl JsonView {
             "\"",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_BLUE,
+                color: style.text_color().main,
                 font_id: FontId::new(12.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -593,7 +605,7 @@ impl JsonView {
             ":",
             0.0,
             TextFormat {
-                color: Color32::LIGHT_GREEN,
+                color: style.color_success(),
                 font_id: FontId::new(12.0, FontFamily::Proportional),
                 ..Default::default()
             },
@@ -603,7 +615,7 @@ impl JsonView {
             "[array]",
             15.0,
             TextFormat {
-                color: Color32::LIGHT_GRAY,
+                color: style.text_color().main,
                 font_id: FontId::new(11.0, FontFamily::Proportional),
                 ..Default::default()
             },

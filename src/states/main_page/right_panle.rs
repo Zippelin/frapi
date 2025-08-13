@@ -32,4 +32,14 @@ impl RightPanel {
             self.panel_type = RightPanelType::EVENTS;
         }
     }
+
+    pub fn is_events_panel(&self) -> bool {
+        if !self.is_visible {
+            return false;
+        };
+
+        match self.panel_type {
+            RightPanelType::EVENTS => return true,
+        };
+    }
 }

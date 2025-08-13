@@ -284,11 +284,14 @@ impl ResponsesListPanel {
             let (code_color, code_text) = if 100 <= response.code && response.code <= 199 {
                 (Color32::BLUE, format!("{} INFO", response.code))
             } else if 200 <= response.code && response.code <= 200 {
-                (Color32::GREEN, format!("{} OK", response.code))
+                (style.color_success(), format!("{} OK", response.code))
             } else if 300 <= response.code && response.code <= 399 {
-                (Color32::YELLOW, format!("{} REDIRECT", response.code))
+                (style.color_warning(), format!("{} REDIRECT", response.code))
             } else if 400 <= response.code && response.code <= 499 {
-                (Color32::RED, format!("{} CLIENT ERROR", response.code))
+                (
+                    style.color_danger(),
+                    format!("{} CLIENT ERROR", response.code),
+                )
             } else {
                 (Color32::ORANGE, format!("{} SERVER ERROR", response.code))
             };
