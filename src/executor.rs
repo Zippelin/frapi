@@ -6,7 +6,6 @@ use std::{
     time::Duration,
 };
 
-use egui::ahash::HashMap;
 use tokio_tungstenite::{
     tungstenite::{handshake::client::Request, Message as TokioMessage},
     MaybeTlsStream, WebSocketStream,
@@ -19,6 +18,7 @@ use futures::{
 };
 use reqwest::{
     header::{HeaderName, HeaderValue, CONTENT_TYPE},
+    multipart::{Form, Part},
     redirect::Policy,
     Client,
 };
@@ -40,7 +40,7 @@ use crate::{
         main_page::{
             generics::Header,
             request::{
-                request_data::{RequestBody, RequestData},
+                request_data::{FormFieldType, RequestBody, RequestData},
                 HttpVersion, RequestHttpSetup, RequestWsSetup,
             },
             response::Response,
@@ -374,9 +374,10 @@ impl Executor {
                         }
                     };
 
-                    // Settings BODY part
+                    // Settings BODY part if raw
                     if command_execute.body.raw.rows > 0 {
                         result = result.body(command_execute.body.raw.message);
+                    // Settings BODY part if binary path
                     } else if command_execute.body.binary_path.len() > 0 {
                         let file = fs::read(command_execute.body.binary_path.clone());
                         match file {
@@ -395,15 +396,40 @@ impl Executor {
                                 return;
                             }
                         };
+                        // Settings BODY part if form data
                     } else {
-                        let form: HashMap<String, String> = command_execute
-                            .body
-                            .form_data
-                            .iter()
-                            .map(|f| (f.key.clone(), f.value.clone()))
-                            .collect();
+                        let mut form = Form::new();
 
-                        result = result.form(&form);
+                        for body_form in command_execute.body.form_data {
+                            if body_form.value.is_empty() || body_form.key.is_empty() {
+                                continue;
+                            };
+                            match body_form.field_type {
+                                FormFieldType::Text => {
+                                    form = form.text(body_form.key.clone(), body_form.value.clone())
+                                }
+                                FormFieldType::File => {
+                                    let file_bytes = fs::read(body_form.value.clone());
+                                    match file_bytes {
+                                        Ok(bytes) => {
+                                            form = form.part(
+                                                body_form.key.clone(),
+                                                Part::bytes(bytes)
+                                                    .file_name(body_form.value.clone()),
+                                            );
+                                        }
+                                        Err(err) => {
+                                            events.lock().unwrap().event_error(&format!(
+                                                "Error: Could not read file: {}; Error: {err}",
+                                                body_form.value,
+                                            ));
+                                            continue;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        result = result.multipart(form);
                     };
 
                     for header in command_execute.headers {

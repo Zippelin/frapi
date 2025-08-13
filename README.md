@@ -52,7 +52,7 @@ All additional folders for MacOS application made inside `build.rs` before compi
 ### Roadmap:
 
 1. ~~Create working build with basic client request abilities~~ - Done
-2. Add authorizations - `Basic` and `Bearer`
+2. ~~Add authorizations - `Basic` and `Bearer`~~ - Done
 3. Add self hosting servers with models builders for mocking data for HTTP
 4. Add self hosting servers with models builders for mocking data for WS
 5. Add enviroment variables
