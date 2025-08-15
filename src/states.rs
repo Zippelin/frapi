@@ -189,7 +189,8 @@ pub enum Theme {
     Dark(ThemeColors),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Page {
     MAIN,
+    SERVER,
 }

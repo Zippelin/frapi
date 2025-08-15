@@ -1,9 +1,12 @@
-use egui::{Context, Key, ThemePreference};
+use egui::{
+    vec2, Color32, Context, Frame, ImageButton, Key, Label, Layout, Margin, RichText, SidePanel,
+    ThemePreference,
+};
 
 use crate::{
     settings::Settings,
-    states::States,
-    ui::{bottom::BottomPanel, main_menu::MainMenu, main_page::MainPage},
+    states::{Page, States},
+    ui::{bottom::BottomPanel, icons::Icon, main_menu::MainMenu, main_page::MainPage},
 };
 
 mod bottom;
@@ -28,6 +31,8 @@ pub struct UI {
     /// Frames before global save occures
     /// 0 - max count, 1 - current counter
     throttling: (usize, usize),
+    /// Where we hover mouse in most left menu
+    application_part_hovered: Option<Page>,
 }
 
 impl UI {
@@ -38,6 +43,7 @@ impl UI {
             main_menu: MainMenu::new(),
             bottom: BottomPanel::new(),
             throttling: (240, 0),
+            application_part_hovered: None,
         }
     }
 
@@ -50,9 +56,12 @@ impl UI {
 
         self.main_menu.update(ctx, &mut self.states);
 
+        self.update_application_selection(ctx);
+
         self.bottom.update(ctx, &mut self.states);
         match self.states.current_page {
-            crate::states::Page::MAIN => self.main_page.update(ctx, &mut self.states),
+            Page::MAIN => self.main_page.update(ctx, &mut self.states),
+            Page::SERVER => {}
         }
 
         // Checking if move is possible.
@@ -60,6 +69,102 @@ impl UI {
         self.states.update();
         self.controls(ctx);
         self.slow_autoupdate(ctx);
+    }
+
+    fn update_application_selection(&mut self, ctx: &Context) {
+        SidePanel::left("application-part")
+            .default_width(80.)
+            .resizable(false)
+            .show_separator_line(true)
+            .frame(
+                Frame::new()
+                    .fill(self.states.style.details_panel().main)
+                    .inner_margin(Margin::same(5)),
+            )
+            .show(ctx, |ui| {
+                ui.style_mut().spacing.item_spacing = vec2(0., 5.);
+                ui.style_mut().spacing.button_padding = vec2(10., 10.);
+                // Remove hover on buttons
+                ui.style_mut().visuals.widgets.hovered.weak_bg_fill = Color32::default();
+                // Remove press down on buttons
+                ui.style_mut().visuals.widgets.active.weak_bg_fill = Color32::default();
+
+                let main_page_resp = Frame::new()
+                    .fill(if self.states.current_page == Page::MAIN {
+                        self.states.style.details_panel().weak
+                    } else if let Some(hovered) = &self.application_part_hovered {
+                        if *hovered == Page::MAIN {
+                            self.states.style.details_panel().weak
+                        } else {
+                            self.states.style.details_panel().main
+                        }
+                    } else {
+                        self.states.style.details_panel().main
+                    })
+                    .show(ui, |ui| {
+                        ui.with_layout(Layout::top_down_justified(egui::Align::Center), |ui| {
+                            ui.style_mut().spacing.item_spacing = vec2(0., 0.);
+                            let main_page_resp =
+                                ui.add_sized(vec2(40., 40.), ImageButton::new(Icon::client_gray()));
+                            if main_page_resp.clicked() {
+                                self.states.current_page = Page::MAIN
+                            };
+
+                            if main_page_resp.contains_pointer() {
+                                self.application_part_hovered = Some(Page::MAIN)
+                            }
+
+                            ui.add(
+                                Label::new(RichText::new("Collections").size(12.))
+                                    .selectable(false)
+                                    .halign(egui::Align::Center),
+                            );
+                            main_page_resp
+                        })
+                        .inner
+                    })
+                    .inner;
+
+                let server_page_resp = Frame::new()
+                    .fill(if self.states.current_page == Page::SERVER {
+                        self.states.style.details_panel().weak
+                    } else if let Some(hovered) = &self.application_part_hovered {
+                        if *hovered == Page::SERVER {
+                            self.states.style.details_panel().weak
+                        } else {
+                            self.states.style.details_panel().main
+                        }
+                    } else {
+                        self.states.style.details_panel().main
+                    })
+                    .show(ui, |ui| {
+                        ui.with_layout(Layout::top_down_justified(egui::Align::Center), |ui| {
+                            ui.style_mut().spacing.item_spacing = vec2(0., 0.);
+                            let server_page_resp =
+                                ui.add_sized(vec2(40., 40.), ImageButton::new(Icon::server_gray()));
+                            if server_page_resp.clicked() {
+                                self.states.current_page = Page::SERVER
+                            };
+
+                            if server_page_resp.contains_pointer() {
+                                self.application_part_hovered = Some(Page::SERVER)
+                            }
+
+                            ui.add(
+                                Label::new(RichText::new("Servers").size(12.))
+                                    .selectable(false)
+                                    .halign(egui::Align::Center),
+                            );
+                            server_page_resp
+                        })
+                        .inner
+                    })
+                    .inner;
+
+                if !main_page_resp.contains_pointer() && !server_page_resp.contains_pointer() {
+                    self.application_part_hovered = None;
+                };
+            });
     }
 
     /// Try slow action to perform. Once per `throttling.0` frames

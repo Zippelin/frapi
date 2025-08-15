@@ -29,4 +29,11 @@ impl Icon {
     pub fn trash_white() -> ImageSource<'static> {
         include_image!("../../assets/trash-white.png")
     }
+    pub fn server_gray() -> ImageSource<'static> {
+        include_image!("../../assets/server-gray.png")
+    }
+
+    pub fn client_gray() -> ImageSource<'static> {
+        include_image!("../../assets/client-gray.png")
+    }
 }
