@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     settings::{
-        main_settings::MainPageSettings, options_settings::OptionsSettings, ui_settings::UISettings,
+        main_settings::MainPageSettings, options::OptionsSettings, servers::ServerPageSettings,
+        ui::UISettings,
     },
     states::{
         main_page::request::{HttpVersion, RequestHttpSetup, RequestWsSetup},
@@ -17,8 +18,9 @@ use crate::{
 };
 
 pub mod main_settings;
-pub mod options_settings;
-pub mod ui_settings;
+pub mod options;
+pub mod servers;
+pub mod ui;
 
 #[cfg(not(debug_assertions))]
 fn default_settings_filepath() -> String {
@@ -44,6 +46,7 @@ fn default_settings_path() -> String {
 pub struct Settings {
     pub ui: UISettings,
     pub main_page: MainPageSettings,
+    pub servers_page: ServerPageSettings,
     pub options: OptionsSettings,
 }
 
@@ -160,6 +163,7 @@ impl Settings {
             ui: UISettings::default(),
             main_page: MainPageSettings::default(),
             options: OptionsSettings::default(),
+            servers_page: ServerPageSettings::default(),
         }
     }
 
@@ -215,6 +219,7 @@ impl Settings {
             ui: UISettings::from(&value.style),
             main_page: MainPageSettings::from_original(&value.main_page),
             options: OptionsSettings::from(&value.options),
+            servers_page: ServerPageSettings::default(),
         }
     }
 }
@@ -228,6 +233,7 @@ impl From<&States> for Settings {
             ui: UISettings::from(&value.style),
             main_page: MainPageSettings::from(&value.main_page),
             options: OptionsSettings::from(&value.options),
+            servers_page: ServerPageSettings::default(),
         }
     }
 }
@@ -236,21 +242,31 @@ impl From<&States> for Settings {
 #[cfg(test)]
 mod tests {
     use std::{
+        collections::HashMap,
         fs::OpenOptions,
         io::{BufWriter, Write},
     };
 
+    use serde_json::Value;
+
     use crate::settings::{
         main_settings::entity::{
-            collection_settings::CollectionSettings,
-            request_settings::{
-                authotization_settings::AuthorizationType, body_settings::RequestBodySettigns,
-                method_settigns::Method, protocol_settings::Protocol,
-                request_setup_settings::RequestSetupSettings, Header, RequestSettings,
+            collection::CollectionSettings,
+            request::{
+                authotization::AuthorizationType, body::RequestBodySettigns, method::Method,
+                protocol::Protocol, request_setup::RequestSetupSettings, Header, RequestSettings,
             },
             Entity,
         },
-        ui_settings::UITheme,
+        servers::{
+            server::{
+                collection::ServerResponseDataCollectionSettings, endpoint::ServerEndpointSettings,
+                response::ServerResponseSettings, response_data::ServerResponseDataSettings,
+                selector::ResponseSelectorSettings, ServerSettings,
+            },
+            ServerTypeSettings,
+        },
+        ui::UITheme,
     };
 
     use super::*;
@@ -409,10 +425,67 @@ mod tests {
             window_position: None,
         };
 
+        let collection_uuid_1 = uuid::Uuid::new_v4().to_string();
+        let collection_uuid_2 = uuid::Uuid::new_v4().to_string();
+
+        let servers_page = ServerPageSettings {
+            servers: vec![ServerTypeSettings::WS(ServerSettings {
+                port: 443,
+                base_uri: "\\".into(),
+                endpoints: vec![
+                    ServerEndpointSettings {
+                        uri: "api".into(),
+                        method: Method::GET,
+                        response_selector: ResponseSelectorSettings::Header {
+                            key: "selector".into(),
+                            value: Value::from(1),
+                            response: ServerResponseSettings::Success {
+                                code: 200,
+                                data_collection: ServerResponseDataSettings {
+                                    name: "data collection1".into(),
+                                    fields: HashMap::new(),
+                                    collection_id: collection_uuid_1.clone(),
+                                },
+                            },
+                        },
+                    },
+                    ServerEndpointSettings {
+                        uri: "api".into(),
+                        method: Method::POST,
+                        response_selector: ResponseSelectorSettings::Header {
+                            key: "selector".into(),
+                            value: Value::from(1),
+                            response: ServerResponseSettings::Success {
+                                code: 200,
+                                data_collection: ServerResponseDataSettings {
+                                    name: "data collection2".into(),
+                                    fields: HashMap::new(),
+                                    collection_id: collection_uuid_2.clone(),
+                                },
+                            },
+                        },
+                    },
+                ],
+            })],
+            response_collections: vec![
+                ServerResponseDataCollectionSettings {
+                    id: collection_uuid_1,
+                    name: "Test Collection 1".into(),
+                    description: "".into(),
+                },
+                ServerResponseDataCollectionSettings {
+                    id: collection_uuid_2,
+                    name: "Test Collection 2".into(),
+                    description: "".into(),
+                },
+            ],
+        };
+
         let application = Settings {
             ui: ui_settings,
             main_page,
             options,
+            servers_page,
         };
 
         let json = serde_json::to_string_pretty(&application).unwrap();

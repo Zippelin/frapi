@@ -9,9 +9,7 @@ use serde_json::Value;
 use crate::{
     executor::{Executor, State},
     settings::{
-        main_settings::entity::request_settings::{
-            request_setup_settings::RequestSetupSettings, RequestSettings,
-        },
+        main_settings::entity::request::{request_setup::RequestSetupSettings, RequestSettings},
         HttpVersionSetting, RequestHttpSetupSettings, RequestWsSetupSettings,
     },
     states::{
@@ -238,8 +236,6 @@ impl Request {
         }
     }
 }
-
-
 
 /// Request details currently shown on UI
 #[derive(Debug, Clone, PartialEq)]

@@ -1,5 +1,5 @@
 use crate::{
-    settings::main_settings::entity::collection_settings::CollectionSettings,
+    settings::main_settings::entity::collection::CollectionSettings,
     states::main_page::request::Request,
 };
 

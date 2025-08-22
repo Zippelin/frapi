@@ -7,7 +7,7 @@ use egui::{
 };
 
 use crate::{
-    settings::main_settings::entity::request_settings::protocol_settings::Protocol,
+    settings::main_settings::entity::request::protocol::Protocol,
     states::{
         main_page::response::{Response, ResponseView},
         style::Style,

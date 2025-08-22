@@ -72,7 +72,7 @@ impl ThemeColors {
                 .shadow("#181d1f"),
             details_panel: Palete::default()
                 .main("#181d1f")
-                .strong("#141819")
+                .strong("#0f1213ff")
                 .weak("#21282a")
                 .shadow("#181d1f"),
             bottom_panel: Palete::default()
@@ -114,7 +114,7 @@ impl ThemeColors {
                 .strong("#d1d1d1")
                 .weak("#d1d1d1")
                 .shadow("#d1d1d1"),
-            left_panel: Palete::default().weak("#d1d1d1"),
+            left_panel: Palete::default().weak("#d1d1d1").shadow("#d1d1d1"),
             details_panel: Palete::default()
                 .weak("#DDDDDD")
                 .shadow("#DDDDDD")

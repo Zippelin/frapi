@@ -1,7 +1,7 @@
 use egui::Color32;
 
 use crate::{
-    settings::ui_settings::{UISettings, UITheme},
+    settings::ui::{UISettings, UITheme},
     states::Theme,
     ui::{
         colors::{Palete, ThemeColors},

@@ -7,9 +7,8 @@ use egui::{
 use rfd::FileDialog;
 
 use crate::{
-    settings::main_settings::entity::request_settings::{
-        authotization_settings::AuthorizationType, method_settigns::Method,
-        protocol_settings::Protocol,
+    settings::main_settings::entity::request::{
+        authotization::AuthorizationType, method::Method, protocol::Protocol,
     },
     states::{
         main_page::{
@@ -641,7 +640,7 @@ impl RequestDetailsPanel {
                 {
                     request.visible_body = RequestBodyDetails::Binary
                 }
-                ui.add_space(ui.available_width() - 5.);
+                ui.add_space(ui.available_width() - 10.);
             });
         });
 
@@ -660,7 +659,7 @@ impl RequestDetailsPanel {
                 ui.style_mut().visuals.extreme_bg_color = states.style.details_panel().strong;
                 ui.add(
                     TextEdit::singleline(&mut request.draft.body.binary_path)
-                        .desired_width(ui.available_width() - 71.)
+                        .desired_width(ui.available_width() - 76.)
                         .text_color(states.style.text_color().main)
                         .background_color(states.style.details_panel().weak),
                 );

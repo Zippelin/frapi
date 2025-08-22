@@ -6,7 +6,10 @@ use egui::{
 use crate::{
     settings::Settings,
     states::{Page, States},
-    ui::{bottom::BottomPanel, icons::Icon, main_menu::MainMenu, main_page::MainPage},
+    ui::{
+        bottom::BottomPanel, icons::Icon, main_menu::MainMenu, main_page::MainPage,
+        server_page::ServerPage,
+    },
 };
 
 mod bottom;
@@ -15,6 +18,7 @@ pub mod fonts;
 pub mod icons;
 mod main_menu;
 mod main_page;
+mod server_page;
 pub mod widgets;
 
 /// UI states of data and window
@@ -24,6 +28,8 @@ pub struct UI {
     pub states: States,
     /// Main Page repr for draw
     main_page: MainPage,
+    /// Server Page repr for draw
+    server_page: ServerPage,
     /// Main Menu repr for draw
     main_menu: MainMenu,
     /// Bottom Page repr for draw
@@ -41,6 +47,7 @@ impl UI {
             states,
             main_page: MainPage::new(),
             main_menu: MainMenu::new(),
+            server_page: ServerPage::new(),
             bottom: BottomPanel::new(),
             throttling: (240, 0),
             application_part_hovered: None,
@@ -61,7 +68,7 @@ impl UI {
         self.bottom.update(ctx, &mut self.states);
         match self.states.current_page {
             Page::MAIN => self.main_page.update(ctx, &mut self.states),
-            Page::SERVER => {}
+            Page::SERVER => self.server_page.update(ctx, &mut self.states),
         }
 
         // Checking if move is possible.

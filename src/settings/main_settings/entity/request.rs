@@ -2,19 +2,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{
-    settings::main_settings::entity::request_settings::{
-        authotization_settings::AuthorizationType, body_settings::RequestBodySettigns,
-        method_settigns::Method, protocol_settings::Protocol,
-        request_setup_settings::RequestSetupSettings,
+    settings::main_settings::entity::request::{
+        authotization::AuthorizationType, body::RequestBodySettigns, method::Method,
+        protocol::Protocol, request_setup::RequestSetupSettings,
     },
     states::main_page::{generics::Header as StateHeader, request::Request as StateRequest},
 };
 
-pub mod authotization_settings;
-pub mod body_settings;
-pub mod method_settigns;
-pub mod protocol_settings;
-pub mod request_setup_settings;
+pub mod authotization;
+pub mod body;
+pub mod method;
+pub mod protocol;
+pub mod request_setup;
 
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug, Default)]
 pub struct RequestSettings {

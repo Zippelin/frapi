@@ -1,11 +1,11 @@
 use std::fmt::Display;
 
 use crate::{
-    settings::main_settings::entity::request_settings::{
-        authotization_settings::AuthorizationType,
-        body_settings::{FormFieldTypeSettings, RequestBodySettigns},
-        method_settigns::Method,
-        protocol_settings::Protocol,
+    settings::main_settings::entity::request::{
+        authotization::AuthorizationType,
+        body::{FormFieldTypeSettings, RequestBodySettigns},
+        method::Method,
+        protocol::Protocol,
         RequestSettings,
     },
     states::main_page::{

@@ -5,8 +5,8 @@ use crate::{
     states::main_page::request::RequestSetup,
 };
 
-pub mod http_setup_settings;
-pub mod ws_setup_settigns;
+pub mod http_setup;
+pub mod ws_setup;
 
 /// Settings to make reqeust
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

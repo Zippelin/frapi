@@ -1,14 +1,12 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    settings::main_settings::entity::{
-        collection_settings::CollectionSettings, request_settings::RequestSettings,
-    },
+    settings::main_settings::entity::{collection::CollectionSettings, request::RequestSettings},
     states::main_page::entity::Entity as StateEntity,
 };
 
-pub mod collection_settings;
-pub mod request_settings;
+pub mod collection;
+pub mod request;
 
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
 pub enum Entity {

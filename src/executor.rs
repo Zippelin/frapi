@@ -31,9 +31,8 @@ use tokio::{
 use tokio_tungstenite::connect_async;
 
 use crate::{
-    settings::main_settings::entity::request_settings::{
-        authotization_settings::AuthorizationType, method_settigns::Method,
-        protocol_settings::Protocol,
+    settings::main_settings::entity::request::{
+        authotization::AuthorizationType, method::Method, protocol::Protocol,
     },
     states::{
         events::Events,

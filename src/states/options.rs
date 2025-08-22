@@ -1,6 +1,6 @@
 use egui::{vec2, Pos2, Vec2};
 
-use crate::settings::options_settings::OptionsSettings;
+use crate::settings::options::OptionsSettings;
 
 #[derive(Clone, Debug)]
 pub struct Options {

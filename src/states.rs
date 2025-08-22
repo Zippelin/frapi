@@ -9,6 +9,7 @@ use crate::{
         events::Events,
         main_page::{entity::Entity, MainPage},
         options::Options,
+        servers_page::ServersPage,
         style::Style,
     },
     ui::colors::ThemeColors,
@@ -17,12 +18,14 @@ use crate::{
 pub mod events;
 pub mod main_page;
 pub mod options;
+pub mod servers_page;
 pub mod style;
 
 #[derive(Clone, Debug)]
 pub struct States {
     pub current_page: Page,
     pub main_page: MainPage,
+    pub servers_page: ServersPage,
     pub style: Style,
     pub options: Options,
     pub events: Arc<Mutex<Events>>,
@@ -33,6 +36,7 @@ impl From<&Settings> for States {
         Self {
             current_page: Page::MAIN,
             main_page: MainPage::from(value),
+            servers_page: ServersPage::from(value),
             style: Style::from(&value.ui),
             options: Options::from(&value.options),
             events: Arc::new(Mutex::new(Events::new())),

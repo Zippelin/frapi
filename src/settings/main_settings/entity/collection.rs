@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    settings::main_settings::entity::request_settings::RequestSettings,
+    settings::main_settings::entity::request::RequestSettings,
     states::main_page::collection::Collection as StateCollection,
 };
 

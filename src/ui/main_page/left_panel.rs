@@ -7,9 +7,7 @@ use egui::{
 };
 
 use crate::{
-    settings::main_settings::entity::request_settings::{
-        method_settigns::Method, protocol_settings::Protocol,
-    },
+    settings::main_settings::entity::request::{method::Method, protocol::Protocol},
     states::{style::Style, States},
     ui::icons::Icon,
 };
