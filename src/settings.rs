@@ -219,7 +219,7 @@ impl Settings {
             ui: UISettings::from(&value.style),
             main_page: MainPageSettings::from_original(&value.main_page),
             options: OptionsSettings::from(&value.options),
-            servers_page: ServerPageSettings::default(),
+            servers_page: ServerPageSettings::from_original(&value.servers_page),
         }
     }
 }
@@ -233,7 +233,7 @@ impl From<&States> for Settings {
             ui: UISettings::from(&value.style),
             main_page: MainPageSettings::from(&value.main_page),
             options: OptionsSettings::from(&value.options),
-            servers_page: ServerPageSettings::default(),
+            servers_page: ServerPageSettings::from(&value.servers_page),
         }
     }
 }
@@ -259,10 +259,11 @@ mod tests {
             Entity,
         },
         servers::{
+            collection::ServerResponsesCollectionSettings,
             server::{
-                collection::ServerResponseDataCollectionSettings, endpoint::ServerEndpointSettings,
-                response::ServerResponseSettings, response_data::ServerResponseDataSettings,
-                selector::ResponseSelectorSettings, ServerSettings,
+                endpoint::ServerEndpointSettings, response::ServerResponseSettings,
+                response_data::ServerResponseDataSettings, selector::ResponseSelectorSettings,
+                ServerSettings,
             },
             ServerTypeSettings,
         },
@@ -468,12 +469,12 @@ mod tests {
                 ],
             })],
             response_collections: vec![
-                ServerResponseDataCollectionSettings {
+                ServerResponsesCollectionSettings {
                     id: collection_uuid_1,
                     name: "Test Collection 1".into(),
                     description: "".into(),
                 },
-                ServerResponseDataCollectionSettings {
+                ServerResponsesCollectionSettings {
                     id: collection_uuid_2,
                     name: "Test Collection 2".into(),
                     description: "".into(),
