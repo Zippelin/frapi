@@ -1,11 +1,14 @@
+use std::collections::HashMap;
+
 use crate::{
     settings::servers::server::{HttpServerSettings, WsServerSettings},
-    states::servers_page::server::{endpoint::ServerEndpoint, selector::ResponseSelector},
+    states::servers_page::server::{
+        endpoint::ServerEndpoint, response::ServerResponse, selector::ResponseSelector,
+    },
 };
 
 pub mod endpoint;
 pub mod response;
-pub mod response_data;
 pub mod selector;
 
 /// Structure for ws server workspace
@@ -62,6 +65,7 @@ pub struct WsServerData {
     pub port: usize,
     pub base_uri: String,
     pub response_selector: ResponseSelector,
+    pub responses: HashMap<String, ServerResponse>,
 }
 
 impl From<&WsServerSettings> for WsServerData {
@@ -71,6 +75,11 @@ impl From<&WsServerSettings> for WsServerData {
             port: value.port,
             base_uri: value.base_uri.clone(),
             response_selector: ResponseSelector::from(&value.response_selector),
+            responses: value
+                .responses
+                .iter()
+                .map(|f| (f.id(), ServerResponse::from(f)))
+                .collect(),
         }
     }
 }
@@ -81,6 +90,7 @@ pub struct HttpServerData {
     pub port: usize,
     pub base_uri: String,
     pub endpoints: Vec<ServerEndpoint>,
+    pub responses: HashMap<String, ServerResponse>,
 }
 
 impl From<&HttpServerSettings> for HttpServerData {
@@ -88,6 +98,11 @@ impl From<&HttpServerSettings> for HttpServerData {
         Self {
             name: value.name.clone(),
             port: value.port,
+            responses: value
+                .responses
+                .iter()
+                .map(|f| (f.id(), ServerResponse::from(f)))
+                .collect(),
             base_uri: value.base_uri.clone(),
             endpoints: value
                 .endpoints

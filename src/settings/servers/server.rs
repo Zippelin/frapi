@@ -2,14 +2,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     settings::servers::server::{
-        endpoint::ServerEndpointSettings, selector::ResponseSelectorSettings,
+        endpoint::ServerEndpointSettings, response::ServerResponseSettings,
+        selector::ResponseSelectorSettings,
     },
     states::servers_page::server::{HttpServer, WsServer},
 };
 
 pub mod endpoint;
 pub mod response;
-pub mod response_data;
 pub mod selector;
 
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
@@ -18,6 +18,7 @@ pub struct WsServerSettings {
     pub port: usize,
     pub base_uri: String,
     pub response_selector: ResponseSelectorSettings,
+    pub responses: Vec<ServerResponseSettings>,
 }
 
 impl From<&WsServer> for WsServerSettings {
@@ -27,6 +28,12 @@ impl From<&WsServer> for WsServerSettings {
             port: value.draft.port,
             base_uri: value.draft.base_uri.clone(),
             response_selector: ResponseSelectorSettings::from(&value.draft.response_selector),
+            responses: value
+                .draft
+                .responses
+                .iter()
+                .map(|(_, settings)| ServerResponseSettings::from(settings))
+                .collect(),
         }
     }
 }
@@ -38,6 +45,12 @@ impl WsServerSettings {
             port: value.original.port,
             base_uri: value.original.base_uri.clone(),
             response_selector: ResponseSelectorSettings::from(&value.original.response_selector),
+            responses: value
+                .original
+                .responses
+                .iter()
+                .map(|(_, settings)| ServerResponseSettings::from(settings))
+                .collect(),
         }
     }
 }
@@ -48,6 +61,7 @@ pub struct HttpServerSettings {
     pub port: usize,
     pub base_uri: String,
     pub endpoints: Vec<ServerEndpointSettings>,
+    pub responses: Vec<ServerResponseSettings>,
 }
 
 impl Default for HttpServerSettings {
@@ -57,6 +71,7 @@ impl Default for HttpServerSettings {
             port: 443,
             base_uri: "api".into(),
             endpoints: vec![],
+            responses: vec![],
         }
     }
 }
@@ -73,6 +88,12 @@ impl From<&HttpServer> for HttpServerSettings {
                 .iter()
                 .map(|f| ServerEndpointSettings::from(f))
                 .collect(),
+            responses: value
+                .draft
+                .responses
+                .iter()
+                .map(|(_, settings)| ServerResponseSettings::from(settings))
+                .collect(),
         }
     }
 }
@@ -88,6 +109,12 @@ impl HttpServerSettings {
                 .endpoints
                 .iter()
                 .map(|f| ServerEndpointSettings::from(f))
+                .collect(),
+            responses: value
+                .original
+                .responses
+                .iter()
+                .map(|(_, settings)| ServerResponseSettings::from(settings))
                 .collect(),
         }
     }

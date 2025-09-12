@@ -17,7 +17,52 @@ impl WsServerWidget {
         is_selected: bool,
         style: &Style,
     ) -> InnerResponse<()> {
-        let fill_color = if server.is_hovered || is_selected {
+        GenericServerWidget::update(
+            ui,
+            &mut server.draft.name,
+            server.draft.port,
+            server.is_hovered || is_selected,
+            server.is_hovered,
+            server.is_working,
+            style,
+        )
+    }
+}
+
+pub struct HttpServerWidget {}
+
+impl HttpServerWidget {
+    pub fn update(
+        ui: &mut Ui,
+        server: &mut HttpServer,
+        is_selected: bool,
+        style: &Style,
+    ) -> InnerResponse<()> {
+        GenericServerWidget::update(
+            ui,
+            &mut server.draft.name,
+            server.draft.port,
+            server.is_hovered || is_selected,
+            server.is_hovered,
+            server.is_working,
+            style,
+        )
+    }
+}
+
+pub struct GenericServerWidget {}
+
+impl GenericServerWidget {
+    pub fn update(
+        ui: &mut Ui,
+        server_name: &mut str,
+        server_port: usize,
+        is_selected: bool,
+        is_hovered: bool,
+        is_working: bool,
+        style: &Style,
+    ) -> InnerResponse<()> {
+        let fill_color = if is_hovered || is_selected {
             style.left_panel().weak
         } else {
             style.left_panel().strong
@@ -47,16 +92,14 @@ impl WsServerWidget {
 
                         ui.add_sized(
                             vec2(80., 30.),
-                            Button::new(
-                                RichText::new(&server.draft.name).color(style.text_color().main),
-                            )
-                            .fill(fill_color)
-                            .stroke(Stroke::NONE)
-                            .sense(Sense::empty()),
+                            Button::new(RichText::new(server_name).color(style.text_color().main))
+                                .fill(fill_color)
+                                .stroke(Stroke::NONE)
+                                .sense(Sense::empty()),
                         );
                         ui.add(
                             Label::new(
-                                RichText::new(format!("port:  {}", server.draft.port))
+                                RichText::new(format!("port:  {}", server_port))
                                     .size(10.)
                                     .color(style.text_color().weak),
                             )
@@ -67,7 +110,7 @@ impl WsServerWidget {
 
                     ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
                         Frame::new()
-                            .fill(if server.is_working {
+                            .fill(if is_working {
                                 Color32::GREEN
                             } else {
                                 Color32::GRAY
@@ -81,10 +124,4 @@ impl WsServerWidget {
                 });
             })
     }
-}
-
-pub struct HttpServerWidget {}
-
-impl HttpServerWidget {
-    pub fn update(ui: &mut Ui, server: &mut HttpServer) {}
 }

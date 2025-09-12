@@ -1,37 +1,87 @@
-use crate::{
-    settings::servers::server::response::ServerResponseSettings,
-    states::servers_page::server::response_data::ServerResponseData,
-};
+use std::collections::HashMap;
+
+use serde_json::Value;
+
+use crate::settings::servers::server::response::ServerResponseSettings;
 
 #[derive(Clone, Debug)]
 pub enum ServerResponse {
     Info {
+        id: String,
         code: usize,
-        data_collection: ServerResponseData,
+        name: String,
+        fields: HashMap<String, Value>,
     },
     Success {
+        id: String,
         code: usize,
-        data_collection: ServerResponseData,
+        name: String,
+        fields: HashMap<String, Value>,
     },
     Redirection {
+        id: String,
         code: usize,
-        data_collection: ServerResponseData,
+        name: String,
+        fields: HashMap<String, Value>,
     },
     ClientError {
+        id: String,
         code: usize,
-        data_collection: ServerResponseData,
+        name: String,
+        fields: HashMap<String, Value>,
     },
     ServerError {
+        id: String,
         code: usize,
-        data_collection: ServerResponseData,
+        name: String,
+        fields: HashMap<String, Value>,
     },
+}
+
+impl ServerResponse {
+    pub fn id(&self) -> String {
+        match self {
+            ServerResponse::Info {
+                id,
+                code: _,
+                name: _,
+                fields: _,
+            } => id.clone(),
+            ServerResponse::Success {
+                id,
+                code: _,
+                name: _,
+                fields: _,
+            } => id.clone(),
+            ServerResponse::Redirection {
+                id,
+                code: _,
+                name: _,
+                fields: _,
+            } => id.clone(),
+            ServerResponse::ClientError {
+                id,
+                code: _,
+                name: _,
+                fields: _,
+            } => id.clone(),
+            ServerResponse::ServerError {
+                id,
+                code: _,
+                name: _,
+                fields: _,
+            } => id.clone(),
+        }
+    }
 }
 
 impl Default for ServerResponse {
     fn default() -> Self {
         Self::Success {
+            id: uuid::Uuid::new_v4().to_string(),
             code: 200,
-            data_collection: ServerResponseData::default(),
+            name: "".into(),
+            fields: HashMap::new(),
         }
     }
 }
@@ -40,39 +90,59 @@ impl From<&ServerResponseSettings> for ServerResponse {
     fn from(value: &ServerResponseSettings) -> Self {
         match value {
             ServerResponseSettings::Info {
+                id,
                 code,
-                data_collection,
+                name,
+                fields,
             } => Self::Info {
+                id: id.clone(),
                 code: *code,
-                data_collection: ServerResponseData::from(data_collection),
+                name: name.clone(),
+                fields: fields.clone(),
             },
             ServerResponseSettings::Success {
+                id,
                 code,
-                data_collection,
+                name,
+                fields,
             } => Self::Success {
+                id: id.clone(),
                 code: *code,
-                data_collection: ServerResponseData::from(data_collection),
+                name: name.clone(),
+                fields: fields.clone(),
             },
             ServerResponseSettings::Redirection {
+                id,
                 code,
-                data_collection,
+                name,
+                fields,
             } => Self::Redirection {
+                id: id.clone(),
                 code: *code,
-                data_collection: ServerResponseData::from(data_collection),
+                name: name.clone(),
+                fields: fields.clone(),
             },
             ServerResponseSettings::ClientError {
+                id,
                 code,
-                data_collection,
+                name,
+                fields,
             } => Self::ClientError {
+                id: id.clone(),
                 code: *code,
-                data_collection: ServerResponseData::from(data_collection),
+                name: name.clone(),
+                fields: fields.clone(),
             },
             ServerResponseSettings::ServerError {
+                id,
                 code,
-                data_collection,
+                name,
+                fields,
             } => Self::ServerError {
+                id: id.clone(),
                 code: *code,
-                data_collection: ServerResponseData::from(data_collection),
+                name: name.clone(),
+                fields: fields.clone(),
             },
         }
     }

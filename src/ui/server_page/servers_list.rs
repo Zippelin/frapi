@@ -1,6 +1,9 @@
 use egui::{CentralPanel, Frame, Label, Margin, RichText, TopBottomPanel, Ui};
 
-use crate::{states::States, ui::server_page::servers_list::server_item::WsServerWidget};
+use crate::{
+    states::States,
+    ui::server_page::servers_list::server_item::{HttpServerWidget, WsServerWidget},
+};
 
 pub mod server_item;
 
@@ -23,8 +26,28 @@ impl ServersList {
                     Label::new(RichText::new("HTTP servers").font(states.style.fonts.header2()))
                         .selectable(false),
                 );
-                for i in 0..states.servers_page.http_servers.len() {
-                    ui.label(states.servers_page.http_servers[i].draft.name.clone());
+                for i in 0..states.servers_page.ws_servers.len() {
+                    let server = &mut states.servers_page.http_servers[i];
+                    let is_selected = if states.servers_page.selected_server.is_http() {
+                        states.servers_page.selected_server.get_idx() == i
+                    } else {
+                        false
+                    };
+
+                    let response = HttpServerWidget::update(ui, server, is_selected, &states.style);
+
+                    if response.response.contains_pointer() {
+                        server.is_hovered = true
+                    } else {
+                        server.is_hovered = false
+                    };
+
+                    // Cant detect clicked form Frame, using hard way to detect clicks
+                    if response.response.contains_pointer()
+                        && ui.input(|r| r.pointer.primary_clicked())
+                    {
+                        states.servers_page.selected_server.select_http(i);
+                    };
                 }
 
                 ui.add_space(ui.available_height());
@@ -44,7 +67,7 @@ impl ServersList {
                     .selectable(false),
                 );
                 for i in 0..states.servers_page.ws_servers.len() {
-                    let mut server = &mut states.servers_page.ws_servers[i];
+                    let server = &mut states.servers_page.ws_servers[i];
                     let is_selected = if states.servers_page.selected_server.is_ws() {
                         states.servers_page.selected_server.get_idx() == i
                     } else {

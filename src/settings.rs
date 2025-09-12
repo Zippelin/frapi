@@ -262,8 +262,7 @@ mod tests {
             collection::ServerResponsesCollectionSettings,
             server::{
                 endpoint::ServerEndpointSettings, response::ServerResponseSettings,
-                response_data::ServerResponseDataSettings, selector::ResponseSelectorSettings,
-                HttpServerSettings, WsServerSettings,
+                selector::ResponseSelectorSettings, HttpServerSettings, WsServerSettings,
             },
             ServerTypeSettings,
         },
@@ -429,6 +428,31 @@ mod tests {
         let collection_uuid_1 = uuid::Uuid::new_v4().to_string();
         let collection_uuid_2 = uuid::Uuid::new_v4().to_string();
 
+        let uuid_1 = uuid::Uuid::new_v4().to_string();
+        let uuid_2 = uuid::Uuid::new_v4().to_string();
+        let uuid_3 = uuid::Uuid::new_v4().to_string();
+
+        let server_responses = vec![
+            ServerResponseSettings::Success {
+                id: uuid_1.clone(),
+                code: 200,
+                name: "data collection1".into(),
+                fields: HashMap::new(),
+            },
+            ServerResponseSettings::Success {
+                id: uuid_2.clone(),
+                code: 200,
+                name: "data collection1".into(),
+                fields: HashMap::new(),
+            },
+            ServerResponseSettings::Success {
+                id: uuid_3.clone(),
+                code: 200,
+                name: "data collection2".into(),
+                fields: HashMap::new(),
+            },
+        ];
+
         let servers_page = ServerPageSettings {
             servers: vec![
                 ServerTypeSettings::WS(WsServerSettings {
@@ -438,20 +462,15 @@ mod tests {
                     response_selector: ResponseSelectorSettings::Header {
                         key: "selector".into(),
                         value: Value::from(1),
-                        response: ServerResponseSettings::Success {
-                            code: 200,
-                            data_collection: ServerResponseDataSettings {
-                                name: "data collection1".into(),
-                                fields: HashMap::new(),
-                                collection_id: collection_uuid_1.clone(),
-                            },
-                        },
+                        response_id: uuid_1.clone(),
                     },
+                    responses: server_responses.clone(),
                 }),
                 ServerTypeSettings::HTTP(HttpServerSettings {
                     name: "HTTP Server".into(),
                     port: 443,
                     base_uri: "\\".into(),
+                    responses: server_responses.clone(),
                     endpoints: vec![
                         ServerEndpointSettings {
                             uri: "api".into(),
@@ -459,14 +478,7 @@ mod tests {
                             response_selector: ResponseSelectorSettings::Header {
                                 key: "selector".into(),
                                 value: Value::from(1),
-                                response: ServerResponseSettings::Success {
-                                    code: 200,
-                                    data_collection: ServerResponseDataSettings {
-                                        name: "data collection1".into(),
-                                        fields: HashMap::new(),
-                                        collection_id: collection_uuid_1.clone(),
-                                    },
-                                },
+                                response_id: uuid_2.clone(),
                             },
                         },
                         ServerEndpointSettings {
@@ -475,14 +487,7 @@ mod tests {
                             response_selector: ResponseSelectorSettings::Header {
                                 key: "selector".into(),
                                 value: Value::from(1),
-                                response: ServerResponseSettings::Success {
-                                    code: 200,
-                                    data_collection: ServerResponseDataSettings {
-                                        name: "data collection2".into(),
-                                        fields: HashMap::new(),
-                                        collection_id: collection_uuid_2.clone(),
-                                    },
-                                },
+                                response_id: uuid_3.clone(),
                             },
                         },
                     ],

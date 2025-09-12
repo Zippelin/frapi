@@ -9,12 +9,12 @@ pub enum ResponseSelector {
     Header {
         key: String,
         value: Value,
-        response: ServerResponse,
+        response_id: String,
     },
     Body {
         key: String,
         value: Value,
-        response: ServerResponse,
+        response_id: String,
     },
 }
 impl Default for ResponseSelector {
@@ -22,7 +22,7 @@ impl Default for ResponseSelector {
         Self::Header {
             key: "".into(),
             value: "".into(),
-            response: ServerResponse::default(),
+            response_id: "".into(),
         }
     }
 }
@@ -33,20 +33,20 @@ impl From<&ResponseSelectorSettings> for ResponseSelector {
             ResponseSelectorSettings::Header {
                 key,
                 value,
-                response,
+                response_id,
             } => Self::Header {
                 key: key.clone(),
                 value: value.clone(),
-                response: ServerResponse::from(response),
+                response_id: response_id.clone(),
             },
             ResponseSelectorSettings::Body {
                 key,
                 value,
-                response,
+                response_id,
             } => Self::Body {
                 key: key.clone(),
                 value: value.clone(),
-                response: ServerResponse::from(response),
+                response_id: response_id.clone(),
             },
         }
     }
