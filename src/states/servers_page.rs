@@ -2,18 +2,20 @@ use crate::{
     settings::{servers::ServerTypeSettings, Settings},
     states::servers_page::{
         response_collection::ServerResponsesCollection,
+        selected_server::SelectedServer,
         server::{HttpServer, WsServer},
     },
 };
 
 pub mod response_collection;
+pub mod selected_server;
 pub mod server;
 
 #[derive(Clone, Debug)]
 pub struct ServersPage {
     // pub servers: Vec<ServerType>,
     pub response_collections: Vec<ServerResponsesCollection>,
-    pub selected_server_idx: Option<usize>,
+    pub selected_server: SelectedServer,
     pub ws_servers: Vec<WsServer>,
     pub http_servers: Vec<HttpServer>,
 }
@@ -31,12 +33,6 @@ impl From<&Settings> for ServersPage {
             }
         }
         Self {
-            // servers: value
-            //     .servers_page
-            //     .servers
-            //     .iter()
-            //     .map(|f| ServerType::from(f))
-            //     .collect(),
             ws_servers,
             http_servers,
             response_collections: value
@@ -46,34 +42,33 @@ impl From<&Settings> for ServersPage {
                 .map(|f| ServerResponsesCollection::from(f))
                 .collect(),
 
-            selected_server_idx: None,
+            selected_server: SelectedServer::new(),
         }
     }
 }
 
 impl ServersPage {
-    pub fn get_selected_server_mut(&mut self) -> Option<&mut ServerType> {
-        if let Some(selected_idx) = self.selected_server_idx {
-            Some(&mut self.servers[selected_idx])
-        } else {
-            None
-        }
+    pub fn get_selected_ws_server_mut(&mut self) -> Option<&mut WsServer> {
+        if !self.selected_server.is_selected() {
+            return None;
+        };
+
+        if self.selected_server.is_ws() {
+            return Some(&mut self.ws_servers[self.selected_server.get_idx()]);
+        };
+
+        None
+    }
+
+    pub fn get_selected_http_server_mut(&mut self) -> Option<&mut HttpServer> {
+        if !self.selected_server.is_selected() {
+            return None;
+        };
+
+        if self.selected_server.is_http() {
+            return Some(&mut self.http_servers[self.selected_server.get_idx()]);
+        };
+
+        None
     }
 }
-
-// #[derive(Clone, Debug)]
-// pub enum ServerType {
-//     WS(WsServer),
-//     HTTP(HttpServer),
-// }
-
-// impl From<&ServerTypeSettings> for ServerType {
-//     fn from(value: &ServerTypeSettings) -> Self {
-//         match value {
-//             ServerTypeSettings::WS(server_settings) => Self::WS(WsServer::from(server_settings)),
-//             ServerTypeSettings::HTTP(server_settings) => {
-//                 Self::HTTP(HttpServer::from(server_settings))
-//             }
-//         }
-//     }
-// }

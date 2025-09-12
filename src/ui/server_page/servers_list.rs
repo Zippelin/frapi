@@ -1,9 +1,6 @@
 use egui::{CentralPanel, Frame, Label, Margin, RichText, TopBottomPanel, Ui};
 
-use crate::{
-    states::{servers_page::ServerType, States},
-    ui::server_page::servers_list::server_item::WsServerWidget,
-};
+use crate::{states::States, ui::server_page::servers_list::server_item::WsServerWidget};
 
 pub mod server_item;
 
@@ -26,10 +23,8 @@ impl ServersList {
                     Label::new(RichText::new("HTTP servers").font(states.style.fonts.header2()))
                         .selectable(false),
                 );
-                for i in 0..states.servers_page.servers.len() {
-                    if let ServerType::HTTP(server) = &mut states.servers_page.servers[i] {
-                        ui.label(server.draft.name.clone());
-                    }
+                for i in 0..states.servers_page.http_servers.len() {
+                    ui.label(states.servers_page.http_servers[i].draft.name.clone());
                 }
 
                 ui.add_space(ui.available_height());
@@ -48,31 +43,28 @@ impl ServersList {
                     )
                     .selectable(false),
                 );
-                for i in 0..states.servers_page.servers.len() {
-                    if let ServerType::WS(server) = &mut states.servers_page.servers[i] {
-                        let is_selected =
-                            if let Some(selected_idx) = states.servers_page.selected_server_idx {
-                                selected_idx == i
-                            } else {
-                                false
-                            };
+                for i in 0..states.servers_page.ws_servers.len() {
+                    let mut server = &mut states.servers_page.ws_servers[i];
+                    let is_selected = if states.servers_page.selected_server.is_ws() {
+                        states.servers_page.selected_server.get_idx() == i
+                    } else {
+                        false
+                    };
 
-                        let response =
-                            WsServerWidget::update(ui, server, is_selected, &states.style);
+                    let response = WsServerWidget::update(ui, server, is_selected, &states.style);
 
-                        if response.response.contains_pointer() {
-                            server.is_hovered = true
-                        } else {
-                            server.is_hovered = false
-                        };
+                    if response.response.contains_pointer() {
+                        server.is_hovered = true
+                    } else {
+                        server.is_hovered = false
+                    };
 
-                        // Cant detect clicked form Frame, using hard way to detect clicks
-                        if response.response.contains_pointer()
-                            && ui.input(|r| r.pointer.primary_clicked())
-                        {
-                            states.servers_page.selected_server_idx = Some(i);
-                        };
-                    }
+                    // Cant detect clicked form Frame, using hard way to detect clicks
+                    if response.response.contains_pointer()
+                        && ui.input(|r| r.pointer.primary_clicked())
+                    {
+                        states.servers_page.selected_server.select_ws(i);
+                    };
                 }
             });
     }

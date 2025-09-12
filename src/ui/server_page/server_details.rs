@@ -3,11 +3,7 @@ use egui::{
     Ui,
 };
 
-use crate::states::{
-    servers_page::{server::WsServer, ServerType},
-    style::Style,
-    States,
-};
+use crate::states::{servers_page::server::WsServer, style::Style, States};
 
 /// Details of selected server
 pub struct ServersDetails {}
@@ -18,15 +14,16 @@ impl ServersDetails {
     }
 
     pub fn update(&self, ui: &mut Ui, states: &mut States) {
-        let server = if let Some(s) = states.servers_page.get_selected_server_mut() {
-            s
-        } else {
-            return;
-        };
+        if states.servers_page.selected_server.is_ws() {
+            self.update_ws_server(
+                ui,
+                &mut states.servers_page.ws_servers[states.servers_page.selected_server.get_idx()],
+                &states.style,
+            )
+        }
 
-        match server {
-            ServerType::WS(ws_server) => self.update_ws_server(ui, ws_server, &states.style),
-            ServerType::HTTP(http_server) => return,
+        if states.servers_page.selected_server.is_http() {
+            return;
         }
     }
 

@@ -5,7 +5,7 @@ use crate::{
         collection::ServerResponsesCollectionSettings,
         server::{HttpServerSettings, WsServerSettings},
     },
-    states::servers_page::{ServerType, ServersPage},
+    states::servers_page::ServersPage,
 };
 
 pub mod collection;
@@ -32,11 +32,6 @@ impl From<&ServersPage> for ServerPageSettings {
         }
 
         Self {
-            // servers: value
-            //     .servers
-            //     .iter()
-            //     .map(|f| ServerTypeSettings::from(f))
-            //     .collect(),
             servers,
             response_collections: value
                 .response_collections
@@ -64,11 +59,6 @@ impl ServerPageSettings {
         }
 
         Self {
-            // servers: value
-            //     .servers
-            //     .iter()
-            //     .map(|f| ServerTypeSettings::from_original(f))
-            //     .collect(),
             servers,
             response_collections: value
                 .response_collections
@@ -88,29 +78,5 @@ pub enum ServerTypeSettings {
 impl Default for ServerTypeSettings {
     fn default() -> Self {
         Self::HTTP(HttpServerSettings::default())
-    }
-}
-
-impl From<&ServerType> for ServerTypeSettings {
-    fn from(value: &ServerType) -> Self {
-        match value {
-            ServerType::WS(server_settings) => Self::WS(WsServerSettings::from(server_settings)),
-            ServerType::HTTP(server_settings) => {
-                Self::HTTP(HttpServerSettings::from(server_settings))
-            }
-        }
-    }
-}
-
-impl ServerTypeSettings {
-    pub fn from_original(value: &ServerType) -> Self {
-        match value {
-            ServerType::WS(server_settings) => {
-                Self::WS(WsServerSettings::from_original(server_settings))
-            }
-            ServerType::HTTP(server_settings) => {
-                Self::HTTP(HttpServerSettings::from_original(server_settings))
-            }
-        }
     }
 }
