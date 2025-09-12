@@ -55,6 +55,7 @@ impl LeftPanel {
                 // });
             });
 
+        // Левый разделитель - визуальный
         SidePanel::left("left-separator")
             .exact_width(5.)
             .resizable(false)
@@ -64,6 +65,7 @@ impl LeftPanel {
     }
 }
 
+/// Entity for request/collections list
 pub struct VisualEntity {}
 
 impl VisualEntity {
@@ -136,6 +138,7 @@ impl VisualEntity {
                 *time_elapsed += 1;
             }
 
+            // Unfolding after 60 frames
             if collection.is_folded && *time_elapsed == 60 {
                 collection.is_folded = false;
                 *time_elapsed = 0;

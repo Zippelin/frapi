@@ -68,4 +68,11 @@ impl Fonts {
             family: FontFamily::Monospace,
         }
     }
+
+    pub fn label_weak(&self) -> FontId {
+        FontId {
+            size: 10.,
+            family: FontFamily::Monospace,
+        }
+    }
 }

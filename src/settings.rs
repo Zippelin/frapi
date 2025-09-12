@@ -263,7 +263,7 @@ mod tests {
             server::{
                 endpoint::ServerEndpointSettings, response::ServerResponseSettings,
                 response_data::ServerResponseDataSettings, selector::ResponseSelectorSettings,
-                ServerSettings,
+                HttpServerSettings, WsServerSettings,
             },
             ServerTypeSettings,
         },
@@ -430,44 +430,64 @@ mod tests {
         let collection_uuid_2 = uuid::Uuid::new_v4().to_string();
 
         let servers_page = ServerPageSettings {
-            servers: vec![ServerTypeSettings::WS(ServerSettings {
-                port: 443,
-                base_uri: "\\".into(),
-                endpoints: vec![
-                    ServerEndpointSettings {
-                        uri: "api".into(),
-                        method: Method::GET,
-                        response_selector: ResponseSelectorSettings::Header {
-                            key: "selector".into(),
-                            value: Value::from(1),
-                            response: ServerResponseSettings::Success {
-                                code: 200,
-                                data_collection: ServerResponseDataSettings {
-                                    name: "data collection1".into(),
-                                    fields: HashMap::new(),
-                                    collection_id: collection_uuid_1.clone(),
-                                },
+            servers: vec![
+                ServerTypeSettings::WS(WsServerSettings {
+                    name: "WS Server".into(),
+                    port: 5443,
+                    base_uri: "\\".into(),
+                    response_selector: ResponseSelectorSettings::Header {
+                        key: "selector".into(),
+                        value: Value::from(1),
+                        response: ServerResponseSettings::Success {
+                            code: 200,
+                            data_collection: ServerResponseDataSettings {
+                                name: "data collection1".into(),
+                                fields: HashMap::new(),
+                                collection_id: collection_uuid_1.clone(),
                             },
                         },
                     },
-                    ServerEndpointSettings {
-                        uri: "api".into(),
-                        method: Method::POST,
-                        response_selector: ResponseSelectorSettings::Header {
-                            key: "selector".into(),
-                            value: Value::from(1),
-                            response: ServerResponseSettings::Success {
-                                code: 200,
-                                data_collection: ServerResponseDataSettings {
-                                    name: "data collection2".into(),
-                                    fields: HashMap::new(),
-                                    collection_id: collection_uuid_2.clone(),
+                }),
+                ServerTypeSettings::HTTP(HttpServerSettings {
+                    name: "HTTP Server".into(),
+                    port: 443,
+                    base_uri: "\\".into(),
+                    endpoints: vec![
+                        ServerEndpointSettings {
+                            uri: "api".into(),
+                            method: Method::GET,
+                            response_selector: ResponseSelectorSettings::Header {
+                                key: "selector".into(),
+                                value: Value::from(1),
+                                response: ServerResponseSettings::Success {
+                                    code: 200,
+                                    data_collection: ServerResponseDataSettings {
+                                        name: "data collection1".into(),
+                                        fields: HashMap::new(),
+                                        collection_id: collection_uuid_1.clone(),
+                                    },
                                 },
                             },
                         },
-                    },
-                ],
-            })],
+                        ServerEndpointSettings {
+                            uri: "api".into(),
+                            method: Method::POST,
+                            response_selector: ResponseSelectorSettings::Header {
+                                key: "selector".into(),
+                                value: Value::from(1),
+                                response: ServerResponseSettings::Success {
+                                    code: 200,
+                                    data_collection: ServerResponseDataSettings {
+                                        name: "data collection2".into(),
+                                        fields: HashMap::new(),
+                                        collection_id: collection_uuid_2.clone(),
+                                    },
+                                },
+                            },
+                        },
+                    ],
+                }),
+            ],
             response_collections: vec![
                 ServerResponsesCollectionSettings {
                     id: collection_uuid_1,

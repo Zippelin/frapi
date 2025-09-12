@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::states::servers_page::collection::ServerResponsesCollection;
+use crate::states::servers_page::response_collection::ServerResponsesCollection;
 
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug, Default)]
 pub struct ServerResponsesCollectionSettings {
