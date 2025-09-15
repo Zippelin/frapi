@@ -36,4 +36,8 @@ impl Icon {
     pub fn client_gray() -> ImageSource<'static> {
         include_image!("../../assets/client-gray.png")
     }
+
+    pub fn arrow_right() -> ImageSource<'static> {
+        include_image!("../../assets/arrow-right.png")
+    }
 }

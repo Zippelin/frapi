@@ -11,11 +11,13 @@ pub mod response_collection;
 pub mod selected_server;
 pub mod server;
 
+/// Server page representation
 #[derive(Clone, Debug)]
 pub struct ServersPage {
-    // pub servers: Vec<ServerType>,
+    // List of all data collections
     pub response_collections: Vec<ServerResponsesCollection>,
     pub selected_server: SelectedServer,
+    pub selected_response_collections: Option<usize>,
     pub ws_servers: Vec<WsServer>,
     pub http_servers: Vec<HttpServer>,
 }
@@ -43,6 +45,7 @@ impl From<&Settings> for ServersPage {
                 .collect(),
 
             selected_server: SelectedServer::new(),
+            selected_response_collections: None,
         }
     }
 }

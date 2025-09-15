@@ -3,11 +3,13 @@ use std::collections::HashMap;
 use crate::{
     settings::servers::server::{HttpServerSettings, WsServerSettings},
     states::servers_page::server::{
-        endpoint::ServerEndpoint, response::ServerResponse, selector::ResponseSelector,
+        endpoint::ServerEndpoint, logs::ServerLogs, response::ServerResponse,
+        selector::ResponseSelector,
     },
 };
 
 pub mod endpoint;
+pub mod logs;
 pub mod response;
 pub mod selector;
 
@@ -22,6 +24,7 @@ pub struct WsServer {
     pub is_hovered: bool,
     /// mark if currently working
     pub is_working: bool,
+    pub logs: ServerLogs,
 }
 
 impl From<&WsServerSettings> for WsServer {
@@ -31,6 +34,7 @@ impl From<&WsServerSettings> for WsServer {
             draft: WsServerData::from(value),
             is_hovered: false,
             is_working: false,
+            logs: ServerLogs::new(),
         }
     }
 }
@@ -64,7 +68,7 @@ pub struct WsServerData {
     pub name: String,
     pub port: usize,
     pub base_uri: String,
-    pub response_selector: ResponseSelector,
+    pub response_selectors: Vec<ResponseSelector>,
     pub responses: HashMap<String, ServerResponse>,
 }
 
@@ -74,7 +78,11 @@ impl From<&WsServerSettings> for WsServerData {
             name: value.name.clone(),
             port: value.port,
             base_uri: value.base_uri.clone(),
-            response_selector: ResponseSelector::from(&value.response_selector),
+            response_selectors: value
+                .response_selectors
+                .iter()
+                .map(|f| ResponseSelector::from(f))
+                .collect(),
             responses: value
                 .responses
                 .iter()

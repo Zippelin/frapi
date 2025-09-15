@@ -17,7 +17,7 @@ pub struct WsServerSettings {
     pub name: String,
     pub port: usize,
     pub base_uri: String,
-    pub response_selector: ResponseSelectorSettings,
+    pub response_selectors: Vec<ResponseSelectorSettings>,
     pub responses: Vec<ServerResponseSettings>,
 }
 
@@ -27,7 +27,12 @@ impl From<&WsServer> for WsServerSettings {
             name: value.draft.name.clone(),
             port: value.draft.port,
             base_uri: value.draft.base_uri.clone(),
-            response_selector: ResponseSelectorSettings::from(&value.draft.response_selector),
+            response_selectors: value
+                .draft
+                .response_selectors
+                .iter()
+                .map(|f| ResponseSelectorSettings::from(f))
+                .collect(),
             responses: value
                 .draft
                 .responses
@@ -44,7 +49,12 @@ impl WsServerSettings {
             name: value.original.name.clone(),
             port: value.original.port,
             base_uri: value.original.base_uri.clone(),
-            response_selector: ResponseSelectorSettings::from(&value.original.response_selector),
+            response_selectors: value
+                .original
+                .response_selectors
+                .iter()
+                .map(|f| ResponseSelectorSettings::from(f))
+                .collect(),
             responses: value
                 .original
                 .responses

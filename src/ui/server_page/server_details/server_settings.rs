@@ -1,4 +1,4 @@
-use egui::{vec2, Align, Button, Label, Layout, RichText, ScrollArea, TextEdit, Ui};
+use egui::{vec2, Align, Button, Frame, Label, Layout, Margin, RichText, ScrollArea, TextEdit, Ui};
 
 use crate::states::{
     servers_page::server::{HttpServer, WsServer},
@@ -9,6 +9,22 @@ pub struct ServerSettings {}
 
 impl ServerSettings {
     pub fn update_as_ws(ui: &mut Ui, server: &mut WsServer, style: &Style) {
+        Frame::new()
+            .fill(style.details_panel().main)
+            .inner_margin(Margin::symmetric(20, 5))
+            .show(ui, |ui| {
+                ui.add(
+                    Label::new(
+                        RichText::new("Settings")
+                            .font(style.fonts.header2())
+                            .color(style.text_color().weak),
+                    )
+                    .selectable(false),
+                );
+            });
+
+        ui.separator();
+
         ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
             ScrollArea::vertical().show(ui, |ui| {
                 ui.add(
@@ -84,5 +100,6 @@ impl ServerSettings {
             })
         });
     }
+
     pub fn update_as_http(ui: &mut Ui, server: &mut HttpServer, style: &Style) {}
 }

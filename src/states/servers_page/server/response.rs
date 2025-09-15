@@ -73,6 +73,41 @@ impl ServerResponse {
             } => id.clone(),
         }
     }
+
+    pub fn name(&self) -> String {
+        match self {
+            ServerResponse::Info {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name.clone(),
+            ServerResponse::Success {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name.clone(),
+            ServerResponse::Redirection {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name.clone(),
+            ServerResponse::ClientError {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name.clone(),
+            ServerResponse::ServerError {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name.clone(),
+        }
+    }
 }
 
 impl Default for ServerResponse {

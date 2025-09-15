@@ -1,10 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{
-    settings::servers::server::response::ServerResponseSettings,
-    states::servers_page::server::selector::ResponseSelector,
-};
+use crate::states::servers_page::server::selector::{ResponseSelector, ResponseSelectorType};
 
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
 pub enum ResponseSelectorSettings {
@@ -31,24 +28,16 @@ impl Default for ResponseSelectorSettings {
 
 impl From<&ResponseSelector> for ResponseSelectorSettings {
     fn from(value: &ResponseSelector) -> Self {
-        match value {
-            ResponseSelector::Header {
-                key,
-                value,
-                response_id,
-            } => Self::Header {
-                key: key.clone(),
-                value: value.clone(),
-                response_id: response_id.clone(),
+        match value.selector_type {
+            ResponseSelectorType::Header => Self::Header {
+                key: value.key.clone(),
+                value: Value::from(value.value.clone()),
+                response_id: value.response_id.clone(),
             },
-            ResponseSelector::Body {
-                key,
-                value,
-                response_id,
-            } => Self::Body {
-                key: key.clone(),
-                value: value.clone(),
-                response_id: response_id.clone(),
+            ResponseSelectorType::Body => Self::Body {
+                key: value.key.clone(),
+                value: Value::from(value.value.clone()),
+                response_id: value.response_id.clone(),
             },
         }
     }

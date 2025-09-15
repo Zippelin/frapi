@@ -459,11 +459,11 @@ mod tests {
                     name: "WS Server".into(),
                     port: 5443,
                     base_uri: "\\".into(),
-                    response_selector: ResponseSelectorSettings::Header {
+                    response_selectors: vec![ResponseSelectorSettings::Header {
                         key: "selector".into(),
                         value: Value::from(1),
                         response_id: uuid_1.clone(),
-                    },
+                    }],
                     responses: server_responses.clone(),
                 }),
                 ServerTypeSettings::HTTP(HttpServerSettings {
@@ -475,20 +475,20 @@ mod tests {
                         ServerEndpointSettings {
                             uri: "api".into(),
                             method: Method::GET,
-                            response_selector: ResponseSelectorSettings::Header {
+                            response_selectors: vec![ResponseSelectorSettings::Header {
                                 key: "selector".into(),
                                 value: Value::from(1),
                                 response_id: uuid_2.clone(),
-                            },
+                            }],
                         },
                         ServerEndpointSettings {
                             uri: "api".into(),
                             method: Method::POST,
-                            response_selector: ResponseSelectorSettings::Header {
+                            response_selectors: vec![ResponseSelectorSettings::Header {
                                 key: "selector".into(),
                                 value: Value::from(1),
                                 response_id: uuid_3.clone(),
-                            },
+                            }],
                         },
                     ],
                 }),

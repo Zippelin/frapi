@@ -10,7 +10,7 @@ use crate::{
 pub struct ServerEndpoint {
     pub uri: String,
     pub method: Method,
-    pub response_selector: ResponseSelector,
+    pub response_selectors: Vec<ResponseSelector>,
 }
 
 impl From<&ServerEndpointSettings> for ServerEndpoint {
@@ -18,7 +18,11 @@ impl From<&ServerEndpointSettings> for ServerEndpoint {
         Self {
             uri: value.uri.clone(),
             method: value.method.clone(),
-            response_selector: ResponseSelector::from(&value.response_selector),
+            response_selectors: value
+                .response_selectors
+                .iter()
+                .map(|f| ResponseSelector::from(f))
+                .collect(),
         }
     }
 }

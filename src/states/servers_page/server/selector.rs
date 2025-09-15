@@ -2,27 +2,26 @@ use serde_json::Value;
 
 use crate::settings::servers::server::selector::ResponseSelectorSettings;
 
-use crate::states::servers_page::server::response::ServerResponse;
+#[derive(Clone, Debug)]
+pub enum ResponseSelectorType {
+    Header,
+    Body,
+}
 
 #[derive(Clone, Debug)]
-pub enum ResponseSelector {
-    Header {
-        key: String,
-        value: Value,
-        response_id: String,
-    },
-    Body {
-        key: String,
-        value: Value,
-        response_id: String,
-    },
+pub struct ResponseSelector {
+    pub key: String,
+    pub value: String,
+    pub response_id: String,
+    pub selector_type: ResponseSelectorType,
+    pub is_folded: bool,
 }
-impl Default for ResponseSelector {
-    fn default() -> Self {
-        Self::Header {
-            key: "".into(),
-            value: "".into(),
-            response_id: "".into(),
+
+impl ResponseSelector {
+    pub fn selector_type(&self) -> String {
+        match self.selector_type {
+            ResponseSelectorType::Header => "Header".into(),
+            ResponseSelectorType::Body => "Body".into(),
         }
     }
 }
@@ -34,19 +33,26 @@ impl From<&ResponseSelectorSettings> for ResponseSelector {
                 key,
                 value,
                 response_id,
-            } => Self::Header {
+            } => Self {
                 key: key.clone(),
-                value: value.clone(),
+                value: match value.as_str() {
+                    Some(val) => val.to_string(),
+                    None => value.to_string(),
+                },
                 response_id: response_id.clone(),
+                selector_type: ResponseSelectorType::Header,
+                is_folded: true,
             },
             ResponseSelectorSettings::Body {
                 key,
                 value,
                 response_id,
-            } => Self::Body {
+            } => Self {
                 key: key.clone(),
-                value: value.clone(),
+                value: value.to_string(),
                 response_id: response_id.clone(),
+                selector_type: ResponseSelectorType::Body,
+                is_folded: true,
             },
         }
     }
