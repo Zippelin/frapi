@@ -1,20 +1,15 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    settings::servers::{
-        collection::ServerResponsesCollectionSettings,
-        server::{HttpServerSettings, WsServerSettings},
-    },
+    settings::servers::server::{HttpServerSettings, WsServerSettings},
     states::servers_page::ServersPage,
 };
 
-pub mod collection;
 pub mod server;
 
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug, Default)]
 pub struct ServerPageSettings {
     pub servers: Vec<ServerTypeSettings>,
-    pub response_collections: Vec<ServerResponsesCollectionSettings>,
 }
 
 impl From<&ServersPage> for ServerPageSettings {
@@ -31,14 +26,7 @@ impl From<&ServersPage> for ServerPageSettings {
             servers.push(ServerTypeSettings::WS(WsServerSettings::from(ws_server)));
         }
 
-        Self {
-            servers,
-            response_collections: value
-                .response_collections
-                .iter()
-                .map(|f| ServerResponsesCollectionSettings::from(f))
-                .collect(),
-        }
+        Self { servers }
     }
 }
 
@@ -58,14 +46,7 @@ impl ServerPageSettings {
             )));
         }
 
-        Self {
-            servers,
-            response_collections: value
-                .response_collections
-                .iter()
-                .map(|f| ServerResponsesCollectionSettings::from_original(f))
-                .collect(),
-        }
+        Self { servers }
     }
 }
 

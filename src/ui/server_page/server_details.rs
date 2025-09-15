@@ -103,6 +103,7 @@ impl ServersDetails {
                                         ui,
                                         &mut states.servers_page.ws_servers
                                             [states.servers_page.selected_server.get_idx()],
+                                        &mut states.servers_page.selected_response_collections,
                                         &states.style,
                                     );
                                 };
@@ -112,6 +113,7 @@ impl ServersDetails {
                                         ui,
                                         &mut states.servers_page.http_servers
                                             [states.servers_page.selected_server.get_idx()],
+                                        &mut states.servers_page.selected_response_collections,
                                         &states.style,
                                     );
                                 };
@@ -127,7 +129,10 @@ impl ServersDetails {
                     .inner_margin(Margin::same(5)),
             )
             .show_inside(ui, |ui| {
-                ui.label("text");
+                ui.label(format!(
+                    "{:?}",
+                    states.servers_page.selected_response_collections
+                ));
             });
     }
 }

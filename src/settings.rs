@@ -259,7 +259,6 @@ mod tests {
             Entity,
         },
         servers::{
-            collection::ServerResponsesCollectionSettings,
             server::{
                 endpoint::ServerEndpointSettings, response::ServerResponseSettings,
                 selector::ResponseSelectorSettings, HttpServerSettings, WsServerSettings,
@@ -425,9 +424,6 @@ mod tests {
             window_position: None,
         };
 
-        let collection_uuid_1 = uuid::Uuid::new_v4().to_string();
-        let collection_uuid_2 = uuid::Uuid::new_v4().to_string();
-
         let uuid_1 = uuid::Uuid::new_v4().to_string();
         let uuid_2 = uuid::Uuid::new_v4().to_string();
         let uuid_3 = uuid::Uuid::new_v4().to_string();
@@ -492,18 +488,6 @@ mod tests {
                         },
                     ],
                 }),
-            ],
-            response_collections: vec![
-                ServerResponsesCollectionSettings {
-                    id: collection_uuid_1,
-                    name: "Test Collection 1".into(),
-                    description: "".into(),
-                },
-                ServerResponsesCollectionSettings {
-                    id: collection_uuid_2,
-                    name: "Test Collection 2".into(),
-                    description: "".into(),
-                },
             ],
         };
 

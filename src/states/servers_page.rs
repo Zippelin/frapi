@@ -1,23 +1,19 @@
 use crate::{
     settings::{servers::ServerTypeSettings, Settings},
     states::servers_page::{
-        response_collection::ServerResponsesCollection,
         selected_server::SelectedServer,
         server::{HttpServer, WsServer},
     },
 };
 
-pub mod response_collection;
 pub mod selected_server;
 pub mod server;
 
 /// Server page representation
 #[derive(Clone, Debug)]
 pub struct ServersPage {
-    // List of all data collections
-    pub response_collections: Vec<ServerResponsesCollection>,
     pub selected_server: SelectedServer,
-    pub selected_response_collections: Option<usize>,
+    pub selected_response_collections: Option<String>,
     pub ws_servers: Vec<WsServer>,
     pub http_servers: Vec<HttpServer>,
 }
@@ -37,12 +33,6 @@ impl From<&Settings> for ServersPage {
         Self {
             ws_servers,
             http_servers,
-            response_collections: value
-                .servers_page
-                .response_collections
-                .iter()
-                .map(|f| ServerResponsesCollection::from(f))
-                .collect(),
 
             selected_server: SelectedServer::new(),
             selected_response_collections: None,
