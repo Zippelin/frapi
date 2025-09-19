@@ -1,21 +1,46 @@
+use std::fmt::Display;
+
 use crate::{
     settings::{servers::ServerTypeSettings, Settings},
     states::servers_page::{
+        filtered_entities::FilteredEntities,
         selected_server::SelectedServer,
-        server::{HttpServer, WsServer},
+        server::{response::ServerResponse, HttpServer, WsServer},
     },
 };
 
+pub mod filtered_entities;
 pub mod selected_server;
 pub mod server;
+
+#[derive(Clone, Debug, PartialEq, Default)]
+pub enum ServerBottomPanel {
+    #[default]
+    Collection,
+    Log,
+}
+
+impl Display for ServerBottomPanel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ServerBottomPanel::Collection => write!(f, "Collection"),
+            ServerBottomPanel::Log => write!(f, "Log"),
+        }
+    }
+}
 
 /// Server page representation
 #[derive(Clone, Debug)]
 pub struct ServersPage {
     pub selected_server: SelectedServer,
-    pub selected_response_collections: Option<String>,
+    pub selected_response: Option<String>,
     pub ws_servers: Vec<WsServer>,
     pub http_servers: Vec<HttpServer>,
+    /// Filter string
+    pub filter_text: String,
+    pub filtered_entities: FilteredEntities,
+    // currentrly visible bottom panel
+    pub visible_bottom_panel: ServerBottomPanel,
 }
 
 impl From<&Settings> for ServersPage {
@@ -31,11 +56,13 @@ impl From<&Settings> for ServersPage {
             }
         }
         Self {
+            filtered_entities: FilteredEntities::from_ws_http_servers(&ws_servers, &http_servers),
             ws_servers,
             http_servers,
-
             selected_server: SelectedServer::new(),
-            selected_response_collections: None,
+            selected_response: None,
+            visible_bottom_panel: ServerBottomPanel::Collection,
+            filter_text: "".into(),
         }
     }
 }
@@ -63,5 +90,100 @@ impl ServersPage {
         };
 
         None
+    }
+
+    pub fn apply_filter(&mut self) {
+        if self.filter_text == "" {
+            self.filtered_entities =
+                FilteredEntities::from_ws_http_servers(&self.ws_servers, &self.http_servers);
+            return;
+        }
+
+        let mut filtered_entities = FilteredEntities::new();
+
+        for (server_idx, ws_server) in self.ws_servers.iter().enumerate() {
+            for (response_id, response) in &ws_server.draft.responses {
+                if response.is_filtered(&self.filter_text) {
+                    filtered_entities.add_ws(server_idx, Some(&response_id));
+                } else if ws_server.is_filtered(&self.filter_text) {
+                    filtered_entities.add_ws(server_idx, None);
+                }
+            }
+        }
+
+        for (server_idx, http_server) in self.http_servers.iter().enumerate() {
+            for (response_id, response) in &http_server.draft.responses {
+                if response.is_filtered(&self.filter_text) {
+                    filtered_entities.add_http(server_idx, Some(&response_id));
+                } else if http_server.is_filtered(&self.filter_text) {
+                    filtered_entities.add_http(server_idx, None);
+                }
+            }
+        }
+
+        self.filtered_entities = filtered_entities;
+    }
+
+    /// Drop filter and regenerate indexes to display
+    /// Need to be called EACH time something changed in Entities list
+    pub fn drop_filter(&mut self) {
+        self.filter_text = "".into();
+        self.apply_filter();
+    }
+
+    pub fn new_ws_server(&mut self) {
+        self.ws_servers.push(WsServer::default());
+    }
+
+    pub fn new_http_server(&mut self) {
+        self.http_servers.push(HttpServer::default());
+    }
+
+    pub fn new_server_response(&mut self) {
+        if !self.selected_server.is_selected() {
+            return;
+        }
+
+        if self.selected_server.is_http() {
+            let new_response = ServerResponse::default();
+            self.http_servers[self.selected_server.get_idx()]
+                .draft
+                .responses
+                .insert(new_response.id(), new_response);
+        }
+
+        if self.selected_server.is_ws() {
+            let new_response = ServerResponse::default();
+            self.ws_servers[self.selected_server.get_idx()]
+                .draft
+                .responses
+                .insert(new_response.id(), new_response);
+        }
+    }
+
+    pub fn get_selected_response_mut(&mut self) -> Option<&mut ServerResponse> {
+        if self.selected_response.is_none() {
+            return None;
+        };
+
+        let selected_response = self.selected_response.clone().unwrap();
+
+        match self.selected_server.server_type {
+            selected_server::SelectedServerType::WS => {
+                if let Some(server) = self.get_selected_ws_server_mut() {
+                    server.draft.responses.get_mut(&selected_response)
+                } else {
+                    None
+                }
+            }
+            selected_server::SelectedServerType::HTTP => {
+                if let Some(server) = self.get_selected_http_server_mut() {
+                    return server.draft.responses.get_mut(&selected_response);
+                } else {
+                    None
+                }
+            }
+            selected_server::SelectedServerType::None => None,
+        }
     }
 }

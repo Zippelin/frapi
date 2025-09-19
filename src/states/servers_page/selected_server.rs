@@ -1,5 +1,5 @@
 #[derive(Clone, Debug, PartialEq)]
-enum SelectedServerType {
+pub enum SelectedServerType {
     WS,
     HTTP,
     None,
@@ -7,7 +7,7 @@ enum SelectedServerType {
 
 #[derive(Clone, Debug)]
 pub struct SelectedServer {
-    server_type: SelectedServerType,
+    pub server_type: SelectedServerType,
     server_idx: Option<usize>,
 }
 

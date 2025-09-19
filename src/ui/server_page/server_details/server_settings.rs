@@ -8,7 +8,29 @@ use crate::states::{
 pub struct ServerSettings {}
 
 impl ServerSettings {
-    pub fn update_as_ws(ui: &mut Ui, server: &mut WsServer, style: &Style) {
+    /// Draw server settings, return bool if data was changed
+    pub fn update_as_ws(ui: &mut Ui, server: &mut WsServer, style: &Style) -> bool {
+        // is_changed
+        Self::update_generic_settings(
+            ui,
+            &mut server.draft.name,
+            &mut server.draft.port,
+            &mut server.draft.base_uri,
+            server.is_working,
+            style,
+        )
+    }
+
+    fn update_generic_settings(
+        ui: &mut Ui,
+        server_name: &mut String,
+        server_port: &mut String,
+        server_uri: &mut String,
+        server_is_working: bool,
+        style: &Style,
+    ) -> bool {
+        let mut is_changed = false;
+
         Frame::new()
             .fill(style.details_panel().main)
             .inner_margin(Margin::symmetric(20, 5))
@@ -35,8 +57,30 @@ impl ServerSettings {
                     )
                     .selectable(false),
                 );
+                let name_response = ui.add(
+                    TextEdit::singleline(server_name)
+                        .desired_width(ui.available_width())
+                        .text_color(style.text_color().main)
+                        .background_color(style.details_panel().weak)
+                        .font(style.fonts.textedit_medium())
+                        .min_size(vec2(ui.available_width(), 30.))
+                        .vertical_align(Align::Center)
+                        .hint_text("server name"),
+                );
+
+                ui.add_space(10.);
+
                 ui.add(
-                    TextEdit::singleline(&mut server.draft.name)
+                    Label::new(
+                        RichText::new("server port:")
+                            .font(style.fonts.label_weak())
+                            .color(style.text_color().main),
+                    )
+                    .selectable(false),
+                );
+
+                let port_response = ui.add(
+                    TextEdit::singleline(server_port)
                         .desired_width(ui.available_width())
                         .text_color(style.text_color().main)
                         .background_color(style.details_panel().weak)
@@ -56,8 +100,9 @@ impl ServerSettings {
                     )
                     .selectable(false),
                 );
-                ui.add(
-                    TextEdit::singleline(&mut server.draft.base_uri)
+
+                let uri_response = ui.add(
+                    TextEdit::singleline(server_uri)
                         .desired_width(ui.available_width())
                         .text_color(style.text_color().main)
                         .background_color(style.details_panel().weak)
@@ -68,12 +113,9 @@ impl ServerSettings {
                 );
                 ui.add(
                     Label::new(
-                        RichText::new(format!(
-                            "http:\\\\0.0.0.0:{}\\{}",
-                            server.draft.port, server.draft.base_uri
-                        ))
-                        .font(style.fonts.label_weak())
-                        .color(style.text_color().weak),
+                        RichText::new(format!("http:\\\\0.0.0.0:{}\\{}", server_port, server_uri))
+                            .font(style.fonts.label_weak())
+                            .color(style.text_color().weak),
                     )
                     .selectable(false),
                 );
@@ -83,12 +125,12 @@ impl ServerSettings {
                 ui.horizontal(|ui| {
                     ui.add(
                         Button::new(
-                            RichText::new(if server.is_working { "Start" } else { "Stop" })
+                            RichText::new(if server_is_working { "Start" } else { "Stop" })
                                 .font(style.fonts.header2())
                                 .color(style.text_color().main),
                         )
                         .min_size(vec2(ui.available_width(), 40.))
-                        .fill(if server.is_working {
+                        .fill(if server_is_working {
                             style.color_danger()
                         } else {
                             style.color_success()
@@ -97,9 +139,24 @@ impl ServerSettings {
                 });
 
                 ui.add_space(ui.available_height());
+
+                if name_response.changed() || uri_response.changed() || port_response.changed() {
+                    is_changed = true
+                }
             })
         });
+        is_changed
     }
 
-    pub fn update_as_http(ui: &mut Ui, server: &mut HttpServer, style: &Style) {}
+    /// Draw server settings, return bool if data was changed
+    pub fn update_as_http(ui: &mut Ui, server: &mut HttpServer, style: &Style) -> bool {
+        Self::update_generic_settings(
+            ui,
+            &mut server.draft.name,
+            &mut server.draft.port,
+            &mut server.draft.base_uri,
+            server.is_working,
+            style,
+        )
+    }
 }

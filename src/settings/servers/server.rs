@@ -23,9 +23,10 @@ pub struct WsServerSettings {
 
 impl From<&WsServer> for WsServerSettings {
     fn from(value: &WsServer) -> Self {
+        let port = value.draft.port.parse::<usize>().unwrap_or(8080);
         Self {
             name: value.draft.name.clone(),
-            port: value.draft.port,
+            port,
             base_uri: value.draft.base_uri.clone(),
             response_selectors: value
                 .draft
@@ -45,9 +46,10 @@ impl From<&WsServer> for WsServerSettings {
 
 impl WsServerSettings {
     pub fn from_original(value: &WsServer) -> Self {
+        let port = value.original.port.parse::<usize>().unwrap_or(8080);
         Self {
             name: value.original.name.clone(),
-            port: value.original.port,
+            port,
             base_uri: value.original.base_uri.clone(),
             response_selectors: value
                 .original
@@ -88,9 +90,10 @@ impl Default for HttpServerSettings {
 
 impl From<&HttpServer> for HttpServerSettings {
     fn from(value: &HttpServer) -> Self {
+        let port = value.draft.port.parse::<usize>().unwrap_or(8080);
         Self {
             name: value.draft.name.clone(),
-            port: value.draft.port,
+            port,
             base_uri: value.draft.base_uri.clone(),
             endpoints: value
                 .draft
@@ -110,9 +113,10 @@ impl From<&HttpServer> for HttpServerSettings {
 
 impl HttpServerSettings {
     pub fn from_original(value: &HttpServer) -> Self {
+        let port = value.original.port.parse::<usize>().unwrap_or(8080);
         Self {
             name: value.original.name.clone(),
-            port: value.original.port,
+            port,
             base_uri: value.original.base_uri.clone(),
             endpoints: value
                 .original

@@ -13,6 +13,15 @@ pub mod logs;
 pub mod response;
 pub mod selector;
 
+/// Server types for generic comparisions when data passed in functions
+#[derive(Clone, Debug, PartialEq)]
+pub enum ServerType {
+    WS,
+    HTTP,
+}
+
+/// Type of visible bottom panels for server page
+
 /// Structure for ws server workspace
 #[derive(Clone, Debug)]
 pub struct WsServer {
@@ -24,6 +33,9 @@ pub struct WsServer {
     pub is_hovered: bool,
     /// mark if currently working
     pub is_working: bool,
+    // mark if entity was changed somehow
+    pub is_changed: bool,
+
     pub logs: ServerLogs,
 }
 
@@ -33,9 +45,46 @@ impl From<&WsServerSettings> for WsServer {
             original: WsServerData::from(value),
             draft: WsServerData::from(value),
             is_hovered: false,
+            is_changed: false,
             is_working: false,
+
             logs: ServerLogs::new(),
         }
+    }
+}
+
+impl WsServer {
+    pub fn default() -> Self {
+        Self {
+            original: WsServerData::default(),
+            draft: WsServerData::default(),
+            is_hovered: false,
+            is_working: false,
+            is_changed: false,
+            logs: ServerLogs::new(),
+        }
+    }
+
+    pub fn server_type(&self) -> String {
+        "ws".into()
+    }
+
+    pub fn is_filtered(&self, filter: &String) -> bool {
+        if self
+            .draft
+            .name
+            .to_lowercase()
+            .contains(&filter.to_lowercase())
+            || self
+                .draft
+                .port
+                .to_string()
+                .to_lowercase()
+                .contains(&filter.to_lowercase())
+        {
+            return true;
+        }
+        false
     }
 }
 
@@ -50,6 +99,9 @@ pub struct HttpServer {
     pub is_hovered: bool,
     /// mark if currently working
     pub is_working: bool,
+    // mark if entity was changed somehow
+    pub is_changed: bool,
+    pub logs: ServerLogs,
 }
 
 impl From<&HttpServerSettings> for HttpServer {
@@ -59,24 +111,68 @@ impl From<&HttpServerSettings> for HttpServer {
             draft: HttpServerData::from(value),
             is_hovered: false,
             is_working: false,
+            is_changed: false,
+            logs: ServerLogs::new(),
         }
+    }
+}
+
+impl HttpServer {
+    pub fn default() -> Self {
+        Self {
+            original: HttpServerData::default(),
+            draft: HttpServerData::default(),
+            is_hovered: false,
+            is_working: false,
+            is_changed: false,
+            logs: ServerLogs::new(),
+        }
+    }
+
+    pub fn is_filtered(&self, filter: &String) -> bool {
+        self.draft
+            .name
+            .to_lowercase()
+            .contains(&filter.to_lowercase())
+            || self
+                .draft
+                .port
+                .to_string()
+                .to_lowercase()
+                .contains(&filter.to_lowercase())
+    }
+
+    pub fn server_type(&self) -> String {
+        "http".into()
     }
 }
 
 #[derive(Clone, Debug)]
 pub struct WsServerData {
     pub name: String,
-    pub port: usize,
+    pub port: String,
     pub base_uri: String,
     pub response_selectors: Vec<ResponseSelector>,
     pub responses: HashMap<String, ServerResponse>,
+}
+
+impl WsServerData {
+    pub fn default() -> Self {
+        Self {
+            name: "new ws server".into(),
+            port: "443".into(),
+            base_uri: "".into(),
+            response_selectors: vec![],
+            responses: HashMap::new(),
+        }
+    }
 }
 
 impl From<&WsServerSettings> for WsServerData {
     fn from(value: &WsServerSettings) -> Self {
         Self {
             name: value.name.clone(),
-            port: value.port,
+            port: value.port.to_string(),
             base_uri: value.base_uri.clone(),
             response_selectors: value
                 .response_selectors
@@ -95,17 +191,29 @@ impl From<&WsServerSettings> for WsServerData {
 #[derive(Clone, Debug)]
 pub struct HttpServerData {
     pub name: String,
-    pub port: usize,
+    pub port: String,
     pub base_uri: String,
     pub endpoints: Vec<ServerEndpoint>,
     pub responses: HashMap<String, ServerResponse>,
+}
+
+impl HttpServerData {
+    pub fn default() -> Self {
+        Self {
+            name: "new http server".into(),
+            port: "443".into(),
+            base_uri: "".into(),
+            endpoints: vec![],
+            responses: HashMap::new(),
+        }
+    }
 }
 
 impl From<&HttpServerSettings> for HttpServerData {
     fn from(value: &HttpServerSettings) -> Self {
         Self {
             name: value.name.clone(),
-            port: value.port,
+            port: value.port.to_string(),
             responses: value
                 .responses
                 .iter()

@@ -284,11 +284,6 @@ mod tests {
             theme: UITheme::Dark,
         };
 
-        // let header_1 = Header {
-        //     key: "Host".into(),
-        //     value: "developer.mozilla.org".into(),
-        // };
-
         let header_2 = Header {
             key: "User-Agent".into(),
             value:
@@ -428,7 +423,11 @@ mod tests {
         let uuid_2 = uuid::Uuid::new_v4().to_string();
         let uuid_3 = uuid::Uuid::new_v4().to_string();
 
-        let server_responses = vec![
+        let uuid_11 = uuid::Uuid::new_v4().to_string();
+        let uuid_12 = uuid::Uuid::new_v4().to_string();
+        let uuid_13 = uuid::Uuid::new_v4().to_string();
+
+        let server_responses_1 = vec![
             ServerResponseSettings::Success {
                 id: uuid_1.clone(),
                 code: 200,
@@ -449,33 +448,61 @@ mod tests {
             },
         ];
 
+        let server_responses_2 = vec![
+            ServerResponseSettings::Success {
+                id: uuid_11.clone(),
+                code: 200,
+                name: "data collection1".into(),
+                fields: HashMap::new(),
+            },
+            ServerResponseSettings::Success {
+                id: uuid_12.clone(),
+                code: 200,
+                name: "data collection1".into(),
+                fields: HashMap::new(),
+            },
+            ServerResponseSettings::Success {
+                id: uuid_13.clone(),
+                code: 200,
+                name: "data collection2".into(),
+                fields: HashMap::new(),
+            },
+        ];
+
         let servers_page = ServerPageSettings {
             servers: vec![
                 ServerTypeSettings::WS(WsServerSettings {
                     name: "WS Server".into(),
                     port: 5443,
                     base_uri: "\\".into(),
-                    response_selectors: vec![ResponseSelectorSettings::Header {
+                    response_selectors: vec![ResponseSelectorSettings::Body {
                         key: "selector".into(),
                         value: Value::from(1),
                         response_id: uuid_1.clone(),
                     }],
-                    responses: server_responses.clone(),
+                    responses: server_responses_1.clone(),
                 }),
                 ServerTypeSettings::HTTP(HttpServerSettings {
                     name: "HTTP Server".into(),
                     port: 443,
                     base_uri: "\\".into(),
-                    responses: server_responses.clone(),
+                    responses: server_responses_2.clone(),
                     endpoints: vec![
                         ServerEndpointSettings {
                             uri: "api".into(),
                             method: Method::GET,
-                            response_selectors: vec![ResponseSelectorSettings::Header {
-                                key: "selector".into(),
-                                value: Value::from(1),
-                                response_id: uuid_2.clone(),
-                            }],
+                            response_selectors: vec![
+                                ResponseSelectorSettings::Header {
+                                    key: "selector1".into(),
+                                    value: Value::from(1),
+                                    response_id: uuid_12.clone(),
+                                },
+                                ResponseSelectorSettings::Header {
+                                    key: "selector2".into(),
+                                    value: Value::from(1),
+                                    response_id: uuid_11.clone(),
+                                },
+                            ],
                         },
                         ServerEndpointSettings {
                             uri: "api".into(),
@@ -483,7 +510,7 @@ mod tests {
                             response_selectors: vec![ResponseSelectorSettings::Header {
                                 key: "selector".into(),
                                 value: Value::from(1),
-                                response_id: uuid_3.clone(),
+                                response_id: uuid_13.clone(),
                             }],
                         },
                     ],

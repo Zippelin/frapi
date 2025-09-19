@@ -19,11 +19,13 @@ impl WsServerWidget {
     ) -> InnerResponse<()> {
         GenericServerWidget::update(
             ui,
+            server.server_type(),
             &mut server.draft.name,
-            server.draft.port,
+            server.draft.port.clone(),
             server.is_hovered || is_selected,
             server.is_hovered,
             server.is_working,
+            server.is_changed,
             style,
         )
     }
@@ -40,11 +42,13 @@ impl HttpServerWidget {
     ) -> InnerResponse<()> {
         GenericServerWidget::update(
             ui,
+            server.server_type(),
             &mut server.draft.name,
-            server.draft.port,
+            server.draft.port.clone(),
             server.is_hovered || is_selected,
             server.is_hovered,
             server.is_working,
+            server.is_changed,
             style,
         )
     }
@@ -55,11 +59,13 @@ pub struct GenericServerWidget {}
 impl GenericServerWidget {
     pub fn update(
         ui: &mut Ui,
+        server_header: String,
         server_name: &mut str,
-        server_port: usize,
+        server_port: String,
         is_selected: bool,
         is_hovered: bool,
         is_working: bool,
+        is_changed: bool,
         style: &Style,
     ) -> InnerResponse<()> {
         let fill_color = if is_hovered || is_selected {
@@ -78,10 +84,18 @@ impl GenericServerWidget {
                     ui.vertical(|ui| {
                         ui.add(
                             Label::new(
-                                RichText::new("ws")
-                                    .size(11.)
-                                    .color(Color32::ORANGE)
-                                    .strong(),
+                                RichText::new(if is_changed {
+                                    format!("{server_header}*")
+                                } else {
+                                    server_header.to_string()
+                                })
+                                .size(11.)
+                                .color(if server_header == "http" {
+                                    Color32::GREEN
+                                } else {
+                                    Color32::ORANGE
+                                })
+                                .strong(),
                             )
                             .selectable(false)
                             .sense(Sense::empty()),

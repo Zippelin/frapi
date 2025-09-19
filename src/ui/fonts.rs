@@ -47,7 +47,7 @@ impl Fonts {
     }
 
     pub fn menu_text(&self, text: &str) -> RichText {
-        RichText::new(text).monospace().strong().size(14.)
+        RichText::new(text).monospace().strong().size(12.)
     }
 
     pub fn label_text(&self, text: &str) -> RichText {

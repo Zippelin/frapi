@@ -26,10 +26,12 @@ impl ServersList {
                     Label::new(RichText::new("HTTP servers").font(states.style.fonts.header2()))
                         .selectable(false),
                 );
-                for i in 0..states.servers_page.ws_servers.len() {
-                    let server = &mut states.servers_page.http_servers[i];
+                for filtered_http_server in &states.servers_page.filtered_entities.http_items {
+                    let server =
+                        &mut states.servers_page.http_servers[filtered_http_server.server_idx];
                     let is_selected = if states.servers_page.selected_server.is_http() {
-                        states.servers_page.selected_server.get_idx() == i
+                        states.servers_page.selected_server.get_idx()
+                            == filtered_http_server.server_idx
                     } else {
                         false
                     };
@@ -46,7 +48,10 @@ impl ServersList {
                     if response.response.contains_pointer()
                         && ui.input(|r| r.pointer.primary_clicked())
                     {
-                        states.servers_page.selected_server.select_http(i);
+                        states
+                            .servers_page
+                            .selected_server
+                            .select_http(filtered_http_server.server_idx);
                     };
                 }
 
@@ -66,10 +71,11 @@ impl ServersList {
                     )
                     .selectable(false),
                 );
-                for i in 0..states.servers_page.ws_servers.len() {
-                    let server = &mut states.servers_page.ws_servers[i];
+                for filtered_ws_server in &states.servers_page.filtered_entities.ws_items {
+                    let server = &mut states.servers_page.ws_servers[filtered_ws_server.server_idx];
                     let is_selected = if states.servers_page.selected_server.is_ws() {
-                        states.servers_page.selected_server.get_idx() == i
+                        states.servers_page.selected_server.get_idx()
+                            == filtered_ws_server.server_idx
                     } else {
                         false
                     };
@@ -86,7 +92,10 @@ impl ServersList {
                     if response.response.contains_pointer()
                         && ui.input(|r| r.pointer.primary_clicked())
                     {
-                        states.servers_page.selected_server.select_ws(i);
+                        states
+                            .servers_page
+                            .selected_server
+                            .select_ws(filtered_ws_server.server_idx);
                     };
                 }
             });

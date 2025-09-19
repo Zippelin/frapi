@@ -108,6 +108,45 @@ impl ServerResponse {
             } => name.clone(),
         }
     }
+
+    pub fn name_mut(&mut self) -> &mut String {
+        match self {
+            ServerResponse::Info {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name,
+            ServerResponse::Success {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name,
+            ServerResponse::Redirection {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name,
+            ServerResponse::ClientError {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name,
+            ServerResponse::ServerError {
+                id: _,
+                code: _,
+                name,
+                fields: _,
+            } => name,
+        }
+    }
+
+    pub fn is_filtered(&self, filter: &String) -> bool {
+        self.name().to_lowercase().contains(&filter.to_lowercase())
+    }
 }
 
 impl Default for ServerResponse {
@@ -115,7 +154,7 @@ impl Default for ServerResponse {
         Self::Success {
             id: uuid::Uuid::new_v4().to_string(),
             code: 200,
-            name: "".into(),
+            name: "new response".into(),
             fields: HashMap::new(),
         }
     }

@@ -15,7 +15,13 @@ pub enum ResponseSelectorSettings {
         value: Value,
         response_id: String,
     },
+    QueryString {
+        key: String,
+        value: Value,
+        response_id: String,
+    },
 }
+
 impl Default for ResponseSelectorSettings {
     fn default() -> Self {
         Self::Header {
@@ -35,6 +41,11 @@ impl From<&ResponseSelector> for ResponseSelectorSettings {
                 response_id: value.response_id.clone(),
             },
             ResponseSelectorType::Body => Self::Body {
+                key: value.key.clone(),
+                value: Value::from(value.value.clone()),
+                response_id: value.response_id.clone(),
+            },
+            ResponseSelectorType::QueryString => Self::Body {
                 key: value.key.clone(),
                 value: Value::from(value.value.clone()),
                 response_id: value.response_id.clone(),

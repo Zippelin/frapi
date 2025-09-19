@@ -1,11 +1,22 @@
-use serde_json::Value;
+use std::fmt::Display;
 
 use crate::settings::servers::server::selector::ResponseSelectorSettings;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum ResponseSelectorType {
     Header,
     Body,
+    QueryString,
+}
+
+impl Display for ResponseSelectorType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ResponseSelectorType::Header => write!(f, "Header"),
+            ResponseSelectorType::Body => write!(f, "Body"),
+            ResponseSelectorType::QueryString => write!(f, "QueryString"),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -22,6 +33,7 @@ impl ResponseSelector {
         match self.selector_type {
             ResponseSelectorType::Header => "Header".into(),
             ResponseSelectorType::Body => "Body".into(),
+            ResponseSelectorType::QueryString => "QueryString".into(),
         }
     }
 }
@@ -49,7 +61,24 @@ impl From<&ResponseSelectorSettings> for ResponseSelector {
                 response_id,
             } => Self {
                 key: key.clone(),
-                value: value.to_string(),
+                value: match value.as_str() {
+                    Some(val) => val.to_string(),
+                    None => value.to_string(),
+                },
+                response_id: response_id.clone(),
+                selector_type: ResponseSelectorType::Body,
+                is_folded: true,
+            },
+            ResponseSelectorSettings::QueryString {
+                key,
+                value,
+                response_id,
+            } => Self {
+                key: key.clone(),
+                value: match value.as_str() {
+                    Some(val) => val.to_string(),
+                    None => value.to_string(),
+                },
                 response_id: response_id.clone(),
                 selector_type: ResponseSelectorType::Body,
                 is_folded: true,

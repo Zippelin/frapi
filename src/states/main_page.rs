@@ -34,7 +34,7 @@ pub struct MainPage {
     /// Currently selected (clicked) entity
     pub selected_entity: SelectedEntity,
     /// Entity marked for deletion on next frame
-    /// To mark for deletion selet use `select_request` or `select_collection`
+    /// To mark for deletion select use `select_request` or `select_collection`
     pub deletion_entity: SelectedEntity,
     /// Filter string
     pub filter_text: String,
@@ -334,8 +334,8 @@ impl MainPage {
         self.filtered_entities = filtered_entities;
     }
 
-    /// Drop filter and regenerate idexes to display
-    /// Need ot called EEACXH time something changed in Entities list
+    /// Drop filter and regenerate indexes to display
+    /// Need to be called EACH time something changed in Entities list
     pub fn drop_filter(&mut self) {
         self.filter_text = "".into();
         self.apply_filter();
@@ -810,6 +810,7 @@ impl MainPage {
 
                         collection.requests.remove(request_idx);
 
+                        // TODO: make that deletion doesent drop filter, but adjust filtered entities
                         self.drop_filter();
 
                         self.deletion_entity.unselect_request();
