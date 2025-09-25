@@ -242,12 +242,11 @@ impl From<&States> for Settings {
 #[cfg(test)]
 mod tests {
     use std::{
-        collections::HashMap,
         fs::OpenOptions,
         io::{BufWriter, Write},
     };
 
-    use serde_json::Value;
+    use serde_json::{Map, Number, Value};
 
     use crate::settings::{
         main_settings::entity::{
@@ -427,24 +426,33 @@ mod tests {
         let uuid_12 = uuid::Uuid::new_v4().to_string();
         let uuid_13 = uuid::Uuid::new_v4().to_string();
 
+        let mut map = Map::new();
+        map.insert("some".into(), Value::String("valuevalue".into()));
+
         let server_responses_1 = vec![
             ServerResponseSettings::Success {
                 id: uuid_1.clone(),
                 code: 200,
                 name: "data collection1".into(),
-                fields: HashMap::new(),
+                fields: vec![
+                    ("some field1".into(), Value::String("some value".into())),
+                    ("some field2".into(), Value::String("some value 2".into())),
+                    ("some field3".into(), Value::Object(map)),
+                    ("some field4".into(), Value::Bool(true)),
+                    ("some field4".into(), Value::Number(Number::from(123))),
+                ],
             },
             ServerResponseSettings::Success {
                 id: uuid_2.clone(),
                 code: 200,
                 name: "data collection1".into(),
-                fields: HashMap::new(),
+                fields: vec![],
             },
             ServerResponseSettings::Success {
                 id: uuid_3.clone(),
                 code: 200,
                 name: "data collection2".into(),
-                fields: HashMap::new(),
+                fields: vec![],
             },
         ];
 
@@ -453,19 +461,19 @@ mod tests {
                 id: uuid_11.clone(),
                 code: 200,
                 name: "data collection1".into(),
-                fields: HashMap::new(),
+                fields: vec![],
             },
             ServerResponseSettings::Success {
                 id: uuid_12.clone(),
                 code: 200,
                 name: "data collection1".into(),
-                fields: HashMap::new(),
+                fields: vec![],
             },
             ServerResponseSettings::Success {
                 id: uuid_13.clone(),
                 code: 200,
                 name: "data collection2".into(),
-                fields: HashMap::new(),
+                fields: vec![],
             },
         ];
 

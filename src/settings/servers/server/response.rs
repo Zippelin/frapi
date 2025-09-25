@@ -1,41 +1,106 @@
-use std::collections::HashMap;
-
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::states::servers_page::server::response::ServerResponse;
+use crate::states::servers_page::server::response::{
+    ServerResponse, ServerResponseField, ServerResponseFiledType,
+};
 
+impl From<&ServerResponseField> for Value {
+    fn from(value: &ServerResponseField) -> Self {
+        match value.field_type {
+            ServerResponseFiledType::String => Value::String(value.value.as_string()),
+            ServerResponseFiledType::Bool => Value::Bool(value.value.as_bool()),
+            ServerResponseFiledType::Null => Value::Null,
+            ServerResponseFiledType::Numeric => Value::from(value.value.as_string()),
+            ServerResponseFiledType::Object => {
+                let objects = value
+                    .value
+                    .as_object()
+                    .unwrap()
+                    .iter()
+                    .filter(|p| !p.key.is_empty())
+                    .map(|f| {
+                        // println!("Iterated over: {:?}", f);
+                        match f.field_type {
+                            ServerResponseFiledType::String => {
+                                (f.key.clone(), Value::String(f.value.as_string()))
+                            }
+                            ServerResponseFiledType::Bool => {
+                                (f.key.clone(), Value::Bool(f.value.as_bool()))
+                            }
+                            ServerResponseFiledType::Null => (f.key.clone(), Value::Null),
+                            ServerResponseFiledType::Numeric => {
+                                (f.key.clone(), Value::from(f.value.as_string()))
+                            }
+                            ServerResponseFiledType::Object => (f.key.clone(), Value::from(f)),
+                            ServerResponseFiledType::Array => (f.key.clone(), Value::from(f)),
+                        }
+                    })
+                    .collect();
+                // println!("converted object: {:?}", objects);
+                Value::Object(objects)
+            }
+            ServerResponseFiledType::Array => {
+                let objects = value
+                    .value
+                    .as_object()
+                    .unwrap()
+                    .iter()
+                    .filter(|p| !p.key.is_empty())
+                    .map(|f| match f.field_type {
+                        ServerResponseFiledType::String => {
+                            (f.key.clone(), Value::String(f.value.as_string()))
+                        }
+                        ServerResponseFiledType::Bool => {
+                            (f.key.clone(), Value::Bool(f.value.as_bool()))
+                        }
+                        ServerResponseFiledType::Null => (f.key.clone(), Value::Null),
+                        ServerResponseFiledType::Numeric => {
+                            (f.key.clone(), Value::from(f.value.as_string()))
+                        }
+                        ServerResponseFiledType::Object => (f.key.clone(), Value::from(f)),
+                        ServerResponseFiledType::Array => (f.key.clone(), Value::from(f)),
+                    })
+                    .collect();
+                Value::Object(objects)
+            }
+        }
+    }
+}
+
+/// Response type
+/// Each response contains fields list as (unique field id, field name, field value)
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
 pub enum ServerResponseSettings {
     Info {
         id: String,
         code: usize,
         name: String,
-        fields: HashMap<String, Value>,
+        fields: Vec<(String, Value)>,
     },
     Success {
         id: String,
         code: usize,
         name: String,
-        fields: HashMap<String, Value>,
+        fields: Vec<(String, Value)>,
     },
     Redirection {
         id: String,
         code: usize,
         name: String,
-        fields: HashMap<String, Value>,
+        fields: Vec<(String, Value)>,
     },
     ClientError {
         id: String,
         code: usize,
         name: String,
-        fields: HashMap<String, Value>,
+        fields: Vec<(String, Value)>,
     },
     ServerError {
         id: String,
         code: usize,
         name: String,
-        fields: HashMap<String, Value>,
+        fields: Vec<(String, Value)>,
     },
 }
 
@@ -82,7 +147,7 @@ impl Default for ServerResponseSettings {
             id: uuid::Uuid::new_v4().to_string(),
             code: 200,
             name: "".into(),
-            fields: HashMap::new(),
+            fields: vec![],
         }
     }
 }
@@ -95,56 +160,107 @@ impl From<&ServerResponse> for ServerResponseSettings {
                 code,
                 name,
                 fields,
-            } => Self::Info {
-                id: id.clone(),
-                code: *code,
-                name: name.clone(),
-                fields: fields.clone(),
-            },
+            } => {
+                let fields: Vec<(String, Value)> = fields
+                    .iter()
+                    .filter(|p| !p.key.is_empty())
+                    .map(|f| (f.key.clone(), Value::from(f)))
+                    .collect();
+
+                Self::Info {
+                    id: id.clone(),
+                    code: *code,
+                    name: name.clone(),
+                    fields,
+                }
+            }
             ServerResponse::Success {
                 id,
                 code,
                 name,
                 fields,
-            } => Self::Success {
-                id: id.clone(),
-                code: *code,
-                name: name.clone(),
-                fields: fields.clone(),
-            },
+            } => {
+                // println!("before: {:?}", fields);
+                let fields: Vec<(String, Value)> = fields
+                    .iter()
+                    .filter(|p| !p.key.is_empty())
+                    .map(|f| {
+                        // println!("From: {:?}", f);
+                        // println!("To: {:?}", Value::from(f));
+                        (f.key.clone(), Value::from(f))
+                    })
+                    .collect();
+
+                Self::Success {
+                    id: id.clone(),
+                    code: *code,
+                    name: name.clone(),
+                    fields,
+                }
+            }
             ServerResponse::Redirection {
                 id,
                 code,
                 name,
                 fields,
-            } => Self::Redirection {
-                id: id.clone(),
-                code: *code,
-                name: name.clone(),
-                fields: fields.clone(),
-            },
+            } => {
+                let fields: Vec<(String, Value)> = fields
+                    .iter()
+                    .filter(|p| !p.key.is_empty())
+                    .map(|f| (f.key.clone(), Value::from(f)))
+                    .collect();
+
+                // fields.pop();
+
+                Self::Redirection {
+                    id: id.clone(),
+                    code: *code,
+                    name: name.clone(),
+                    fields,
+                }
+            }
             ServerResponse::ClientError {
                 id,
                 code,
                 name,
                 fields,
-            } => Self::ClientError {
-                id: id.clone(),
-                code: *code,
-                name: name.clone(),
-                fields: fields.clone(),
-            },
+            } => {
+                let fields: Vec<(String, Value)> = fields
+                    .iter()
+                    .filter(|p| !p.key.is_empty())
+                    .map(|f| (f.key.clone(), Value::from(f)))
+                    .collect();
+
+                // fields.pop();
+
+                Self::ClientError {
+                    id: id.clone(),
+                    code: *code,
+                    name: name.clone(),
+                    fields,
+                }
+            }
             ServerResponse::ServerError {
                 id,
                 code,
                 name,
                 fields,
-            } => Self::ServerError {
-                id: id.clone(),
-                code: *code,
-                name: name.clone(),
-                fields: fields.clone(),
-            },
+            } => {
+                let fields: Vec<(String, Value)> = fields
+                    .iter()
+                    .filter(|p| !p.key.is_empty() && !p.value.as_string().is_empty())
+                    .map(|f| (f.key.clone(), Value::from(f)))
+                    .collect();
+
+                // fields.pop();
+
+                Self::ServerError {
+                    id: id.clone(),
+                    code: *code,
+                    name: name.clone(),
+                    fields,
+                }
+            }
         }
     }
 }

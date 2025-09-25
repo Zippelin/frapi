@@ -711,6 +711,7 @@ impl RequestDetailsPanel {
             let selected_collection_idx = states.main_page.selected_entity.collection_idx;
 
             ui.style_mut().spacing.item_spacing = vec2(3., 1.);
+            // Remove stroke from input
             ui.style_mut().visuals.selection.stroke = Stroke::NONE;
             ui.style_mut().spacing.button_padding = vec2(10., 6.);
 

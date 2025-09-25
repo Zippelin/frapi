@@ -35,7 +35,6 @@ pub struct WsServer {
     pub is_working: bool,
     // mark if entity was changed somehow
     pub is_changed: bool,
-
     pub logs: ServerLogs,
 }
 
@@ -47,7 +46,6 @@ impl From<&WsServerSettings> for WsServer {
             is_hovered: false,
             is_changed: false,
             is_working: false,
-
             logs: ServerLogs::new(),
         }
     }

@@ -5,7 +5,10 @@ use crate::{
     states::servers_page::{
         filtered_entities::FilteredEntities,
         selected_server::SelectedServer,
-        server::{response::ServerResponse, HttpServer, WsServer},
+        server::{
+            response::{ServerResponse, ServerResponseField},
+            HttpServer, WsServer,
+        },
     },
 };
 
@@ -41,6 +44,7 @@ pub struct ServersPage {
     pub filtered_entities: FilteredEntities,
     // currentrly visible bottom panel
     pub visible_bottom_panel: ServerBottomPanel,
+    pub new_response_field: ServerResponseField,
 }
 
 impl From<&Settings> for ServersPage {
@@ -63,6 +67,7 @@ impl From<&Settings> for ServersPage {
             selected_response: None,
             visible_bottom_panel: ServerBottomPanel::Collection,
             filter_text: "".into(),
+            new_response_field: ServerResponseField::default(),
         }
     }
 }

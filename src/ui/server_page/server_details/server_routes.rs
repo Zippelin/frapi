@@ -59,14 +59,9 @@ impl ServerRoutes {
             Frame::default()
                 .inner_margin(Margin::same(10))
                 .show(ui, |ui| {
-                    for (i, selector) in &mut server.draft.endpoints.iter_mut().enumerate() {
-                        if Self::update_selector_http(
-                            ui,
-                            i,
-                            selector,
-                            &server.draft.responses,
-                            style,
-                        ) {
+                    for (_, selector) in &mut server.draft.endpoints.iter_mut().enumerate() {
+                        if Self::update_selector_http(ui, selector, &server.draft.responses, style)
+                        {
                             is_changed = true
                         }
                         ui.separator();
@@ -307,7 +302,6 @@ impl ServerRoutes {
 
     fn update_selector_http(
         ui: &mut Ui,
-        index: usize,
         endpoint: &mut ServerEndpoint,
         responses: &HashMap<String, ServerResponse>,
         style: &Style,

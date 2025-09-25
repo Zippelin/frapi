@@ -51,9 +51,12 @@ impl ServerBottom {
 
         match server_page.visible_bottom_panel {
             ServerBottomPanel::Collection => {
-                if let Some(selected_response) = server_page.get_selected_response_mut() {
-                    ServerCollectionTable::update(ui, selected_response, style);
+                if server_page.selected_response.is_none() {
+                    return;
                 }
+                let selected_response = server_page.get_selected_response_mut().unwrap();
+
+                ServerCollectionTable::update(ui, selected_response, style);
             }
             ServerBottomPanel::Log => {
                 ui.label("some logs here");
