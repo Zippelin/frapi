@@ -69,6 +69,17 @@ impl ServerResponseFiledValue {
             _ => None,
         }
     }
+
+    pub fn clone(&self) -> Self {
+        match self {
+            ServerResponseFiledValue::String(val) => Self::String(val.clone()),
+            ServerResponseFiledValue::Bool(b) => Self::Bool(b.clone()),
+            ServerResponseFiledValue::Null => Self::Null,
+            ServerResponseFiledValue::Object(server_response_fields) => {
+                Self::Object(server_response_fields.iter().map(|f| f.clone()).collect())
+            }
+        }
+    }
 }
 
 /// Server  response field
@@ -116,6 +127,26 @@ impl ServerResponseField {
         self.field_type = ServerResponseFieldType::String;
         self.key = "".into();
         self.value = ServerResponseFiledValue::String("".into());
+    }
+
+    pub fn clone(&self) -> Self {
+        let new_value = match &self.value {
+            ServerResponseFiledValue::String(val) => ServerResponseFiledValue::String(val.clone()),
+            ServerResponseFiledValue::Bool(b) => ServerResponseFiledValue::Bool(b.clone()),
+            ServerResponseFiledValue::Null => ServerResponseFiledValue::Null,
+            ServerResponseFiledValue::Object(server_response_fields) => {
+                ServerResponseFiledValue::Object(
+                    server_response_fields.iter().map(|f| f.clone()).collect(),
+                )
+            }
+        };
+        Self {
+            id: self.id.clone(),
+            field_type: self.field_type.clone(),
+            key: self.key.clone(),
+            value: new_value,
+            marked_for_delete: self.marked_for_delete.clone(),
+        }
     }
 }
 
@@ -372,6 +403,66 @@ impl ServerResponse {
     pub fn is_filtered(&self, filter: &String) -> bool {
         self.name().to_lowercase().contains(&filter.to_lowercase())
     }
+
+    pub fn clone(&self) -> Self {
+        match self {
+            ServerResponse::Info {
+                id,
+                code,
+                name,
+                fields,
+            } => Self::Info {
+                id: id.clone(),
+                code: code.clone(),
+                name: name.clone(),
+                fields: fields.iter().map(|f| f.clone()).collect(),
+            },
+            ServerResponse::Success {
+                id,
+                code,
+                name,
+                fields,
+            } => Self::Success {
+                id: id.clone(),
+                code: code.clone(),
+                name: name.clone(),
+                fields: fields.clone(),
+            },
+            ServerResponse::Redirection {
+                id,
+                code,
+                name,
+                fields,
+            } => Self::Redirection {
+                id: id.clone(),
+                code: code.clone(),
+                name: name.clone(),
+                fields: fields.clone(),
+            },
+            ServerResponse::ClientError {
+                id,
+                code,
+                name,
+                fields,
+            } => Self::ClientError {
+                id: id.clone(),
+                code: code.clone(),
+                name: name.clone(),
+                fields: fields.clone(),
+            },
+            ServerResponse::ServerError {
+                id,
+                code,
+                name,
+                fields,
+            } => Self::ServerError {
+                id: id.clone(),
+                code: code.clone(),
+                name: name.clone(),
+                fields: fields.clone(),
+            },
+        }
+    }
 }
 
 impl Default for ServerResponse {
@@ -380,7 +471,7 @@ impl Default for ServerResponse {
             id: uuid::Uuid::new_v4().to_string(),
             code: 200,
             name: "new response".into(),
-            fields: vec![],
+            fields: vec![ServerResponseField::default()],
         }
     }
 }

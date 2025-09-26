@@ -60,10 +60,10 @@ impl ServerBottom {
                     ServerResponseDataTable::update(ui, selected_response, style);
 
                 if response_is_changed {
-                    if let Some(server) = server_page.get_selected_http_server_mut() {
+                    if let Some(server) = server_page.selected_http_server_mut() {
                         server.is_changed = true
                     }
-                    if let Some(server) = server_page.get_selected_ws_server_mut() {
+                    if let Some(server) = server_page.selected_ws_server_mut() {
                         server.is_changed = true
                     }
                 }

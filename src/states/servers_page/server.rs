@@ -84,6 +84,21 @@ impl WsServer {
         }
         false
     }
+
+    /// Drop change mark and transfer Draft to Original Data.
+    /// Will check if changes accured and save realy need to be.
+    /// For Save purpose.
+    pub fn on_save(&mut self) {
+        if self.is_changed {
+            self.is_changed = false;
+            self.original.copy_from_other(&self.draft);
+        }
+    }
+
+    pub fn cancel_changes(&mut self) {
+        self.draft.copy_from_other(&self.original);
+        self.is_changed = false
+    }
 }
 
 /// Structure for http server workspace
@@ -143,6 +158,21 @@ impl HttpServer {
     pub fn server_type(&self) -> String {
         "http".into()
     }
+
+    /// Drop change mark and transfer Draft to Original Data.
+    /// Will check if changes accured and save realy need to be.
+    /// For Save purpose.
+    pub fn on_save(&mut self) {
+        if self.is_changed {
+            self.is_changed = false;
+            self.original.copy_from_other(&self.draft);
+        }
+    }
+
+    pub fn cancel_changes(&mut self) {
+        self.draft.copy_from_other(&self.original);
+        self.is_changed = false
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -163,6 +193,25 @@ impl WsServerData {
             response_selectors: vec![],
             responses: HashMap::new(),
         }
+    }
+
+    /// Copy from other Self.
+    /// Usualy used on Save.
+    pub fn copy_from_other(&mut self, other_request: &Self) {
+        self.name = other_request.name.clone();
+        self.port = other_request.port.clone();
+        self.base_uri = other_request.base_uri.clone();
+        self.response_selectors = other_request
+            .response_selectors
+            .iter()
+            .map(|f| f.clone())
+            .collect();
+
+        self.responses = other_request
+            .responses
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
     }
 }
 
@@ -204,6 +253,21 @@ impl HttpServerData {
             endpoints: vec![],
             responses: HashMap::new(),
         }
+    }
+
+    /// Copy from other Self.
+    /// Usualy used on Save.
+    pub fn copy_from_other(&mut self, other_request: &Self) {
+        self.name = other_request.name.clone();
+        self.port = other_request.port.clone();
+        self.base_uri = other_request.base_uri.clone();
+        self.endpoints = other_request.endpoints.iter().map(|f| f.clone()).collect();
+
+        self.responses = other_request
+            .responses
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
     }
 }
 

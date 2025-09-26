@@ -73,7 +73,7 @@ impl From<&Settings> for ServersPage {
 }
 
 impl ServersPage {
-    pub fn get_selected_ws_server_mut(&mut self) -> Option<&mut WsServer> {
+    pub fn selected_ws_server_mut(&mut self) -> Option<&mut WsServer> {
         if !self.selected_server.is_selected() {
             return None;
         };
@@ -85,7 +85,7 @@ impl ServersPage {
         None
     }
 
-    pub fn get_selected_ws_server(&self) -> Option<&WsServer> {
+    pub fn selected_ws_server(&self) -> Option<&WsServer> {
         if !self.selected_server.is_selected() {
             return None;
         };
@@ -97,7 +97,7 @@ impl ServersPage {
         None
     }
 
-    pub fn get_selected_http_server_mut(&mut self) -> Option<&mut HttpServer> {
+    pub fn selected_http_server_mut(&mut self) -> Option<&mut HttpServer> {
         if !self.selected_server.is_selected() {
             return None;
         };
@@ -109,7 +109,7 @@ impl ServersPage {
         None
     }
 
-    pub fn get_selected_http_server(&self) -> Option<&HttpServer> {
+    pub fn selected_http_server(&self) -> Option<&HttpServer> {
         if !self.selected_server.is_selected() {
             return None;
         };
@@ -179,6 +179,7 @@ impl ServersPage {
                 .draft
                 .responses
                 .insert(new_response.id(), new_response);
+            self.http_servers[self.selected_server.get_idx()].is_changed = true
         }
 
         if self.selected_server.is_ws() {
@@ -187,6 +188,7 @@ impl ServersPage {
                 .draft
                 .responses
                 .insert(new_response.id(), new_response);
+            self.ws_servers[self.selected_server.get_idx()].is_changed = true
         }
     }
 
@@ -199,14 +201,14 @@ impl ServersPage {
 
         match self.selected_server.server_type {
             selected_server::SelectedServerType::WS => {
-                if let Some(server) = self.get_selected_ws_server_mut() {
+                if let Some(server) = self.selected_ws_server_mut() {
                     server.draft.responses.get_mut(&selected_response)
                 } else {
                     None
                 }
             }
             selected_server::SelectedServerType::HTTP => {
-                if let Some(server) = self.get_selected_http_server_mut() {
+                if let Some(server) = self.selected_http_server_mut() {
                     return server.draft.responses.get_mut(&selected_response);
                 } else {
                     None
@@ -217,12 +219,23 @@ impl ServersPage {
     }
 
     pub fn server_is_changed(&self) -> bool {
-        if let Some(server) = self.get_selected_http_server() {
+        if let Some(server) = self.selected_http_server() {
             return server.is_changed;
         }
-        if let Some(server) = self.get_selected_ws_server() {
+        if let Some(server) = self.selected_ws_server() {
             return server.is_changed;
         }
         false
+    }
+
+    /// Cancel changes of selected entity
+    pub fn cancel_changes_of_selected_server(&mut self) {
+        if let Some(server) = self.selected_http_server_mut() {
+            server.cancel_changes();
+        }
+
+        if let Some(server) = self.selected_ws_server_mut() {
+            server.cancel_changes();
+        };
     }
 }

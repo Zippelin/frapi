@@ -69,6 +69,13 @@ impl States {
                 Entity::REQUEST(request) => request.on_save(),
             }
         }
+
+        for i in 0..self.servers_page.ws_servers.len() {
+            self.servers_page.ws_servers[i].on_save();
+        }
+        for i in 0..self.servers_page.http_servers.len() {
+            self.servers_page.http_servers[i].on_save();
+        }
     }
 
     /// Load settings from path.
@@ -137,8 +144,9 @@ impl States {
     pub fn save_selected(&mut self, save_to_path: Option<PathBuf>) {
         if self.current_page == Page::MAIN {
             self.save_selected_for_main_page(save_to_path);
+        } else {
+            self.save_selected_for_server_page(save_to_path)
         }
-        // TODO: добавить для серверной страницы
     }
 
     fn save_selected_for_main_page(&mut self, save_to_path: Option<PathBuf>) {
@@ -183,6 +191,58 @@ impl States {
             } else {
                 self.event_info(
                     &"Settings save complete successful for selected collection".into(),
+                );
+            }
+            return;
+        };
+    }
+
+    fn save_selected_for_server_page(&mut self, save_to_path: Option<PathBuf>) {
+        let server = self.servers_page.selected_http_server_mut();
+
+        if server.is_some() {
+            let server = server.unwrap();
+
+            let backup_original_data = server.original.clone();
+            server.on_save();
+
+            let save_result = Settings::from_original(&*self).save(save_to_path);
+
+            if save_result.is_err() {
+                let err = save_result.unwrap_err();
+                let server = self.servers_page.selected_http_server_mut().unwrap();
+                server.original.copy_from_other(&backup_original_data);
+                server.is_changed = true;
+                self.event_error(&format!(
+                    "Could not save selected HTTP Server. Error: {err}"
+                ))
+            } else {
+                self.event_info(
+                    &"Settings Data [selected http server] save complete successful".into(),
+                );
+            }
+            return;
+        };
+
+        let server = self.servers_page.selected_ws_server_mut();
+
+        if server.is_some() {
+            let server = server.unwrap();
+
+            let backup_original_data = server.original.clone();
+            server.on_save();
+
+            let save_result = Settings::from_original(&*self).save(save_to_path);
+
+            if save_result.is_err() {
+                let err = save_result.unwrap_err();
+                let server = self.servers_page.selected_ws_server_mut().unwrap();
+                server.original.copy_from_other(&backup_original_data);
+                server.is_changed = true;
+                self.event_error(&format!("Could not save selected WS Server. Error: {err}"))
+            } else {
+                self.event_info(
+                    &"Settings Data [selected ws server] save complete successful".into(),
                 );
             }
             return;

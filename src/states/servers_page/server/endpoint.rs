@@ -26,3 +26,11 @@ impl From<&ServerEndpointSettings> for ServerEndpoint {
         }
     }
 }
+
+impl ServerEndpoint {
+    pub fn clone(&mut self, other: &Self) {
+        self.uri = other.uri.clone();
+        self.method = other.method.clone();
+        self.response_selectors = other.response_selectors.iter().map(|f| f.clone()).collect();
+    }
+}

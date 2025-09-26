@@ -397,6 +397,7 @@ impl MainMenu {
                 if states.current_page == Page::MAIN {
                     states.main_page.cancel_changes_of_selected_entity();
                 } else {
+                    states.servers_page.cancel_changes_of_selected_server();
                 }
             };
             if ui
@@ -466,6 +467,7 @@ impl MainMenu {
                             .selected_entity
                             .select_request(collection_idx, request_idx);
                         states.main_page.drop_filter();
+                        states.save_original(None);
                     };
 
                     if ui
@@ -484,6 +486,7 @@ impl MainMenu {
                             .selected_entity
                             .select_collection(new_collection_idx);
                         states.main_page.drop_filter();
+                        states.save_original(None);
                     };
                 }
                 // New items for Servers
@@ -500,6 +503,7 @@ impl MainMenu {
                     {
                         states.servers_page.new_http_server();
                         states.servers_page.drop_filter();
+                        states.save_original(None);
                     };
 
                     if ui
@@ -514,6 +518,7 @@ impl MainMenu {
                     {
                         states.servers_page.new_ws_server();
                         states.servers_page.drop_filter();
+                        states.save_original(None);
                     };
 
                     if states.servers_page.selected_server.is_selected() {
