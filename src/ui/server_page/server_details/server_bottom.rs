@@ -6,13 +6,13 @@ use crate::{
         style::Style,
     },
     ui::{
-        server_page::server_details::server_bottom::server_collection_table::ServerCollectionTable,
+        server_page::server_details::server_bottom::server_response_data_table::ServerResponseDataTable,
         widgets::radio_button::HorizontalRadioButton,
     },
 };
 
-mod server_collection_table;
 mod server_logs;
+mod server_response_data_table;
 
 pub struct ServerBottom {}
 
@@ -56,7 +56,17 @@ impl ServerBottom {
                 }
                 let selected_response = server_page.get_selected_response_mut().unwrap();
 
-                ServerCollectionTable::update(ui, selected_response, style);
+                let response_is_changed =
+                    ServerResponseDataTable::update(ui, selected_response, style);
+
+                if response_is_changed {
+                    if let Some(server) = server_page.get_selected_http_server_mut() {
+                        server.is_changed = true
+                    }
+                    if let Some(server) = server_page.get_selected_ws_server_mut() {
+                        server.is_changed = true
+                    }
+                }
             }
             ServerBottomPanel::Log => {
                 ui.label("some logs here");

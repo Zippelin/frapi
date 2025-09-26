@@ -78,6 +78,7 @@ impl UI {
         self.slow_autoupdate(ctx);
     }
 
+    // Panel with left icons - Cliend or Server selection
     fn update_application_selection(&mut self, ctx: &Context) {
         SidePanel::left("application-part")
             .default_width(80.)
@@ -113,8 +114,10 @@ impl UI {
                             ui.style_mut().spacing.item_spacing = vec2(0., 0.);
                             let main_page_resp =
                                 ui.add_sized(vec2(40., 40.), ImageButton::new(Icon::client_gray()));
-                            if main_page_resp.clicked() {
-                                self.states.current_page = Page::MAIN
+                            if main_page_resp.clicked() && self.states.current_page != Page::MAIN {
+                                self.states.current_page = Page::MAIN;
+                                self.states.servers_page.selected_server.unselect();
+                                self.states.servers_page.selected_response = None;
                             };
 
                             if main_page_resp.contains_pointer() {
@@ -149,8 +152,11 @@ impl UI {
                             ui.style_mut().spacing.item_spacing = vec2(0., 0.);
                             let server_page_resp =
                                 ui.add_sized(vec2(40., 40.), ImageButton::new(Icon::server_gray()));
-                            if server_page_resp.clicked() {
-                                self.states.current_page = Page::SERVER
+                            if server_page_resp.clicked()
+                                && self.states.current_page != Page::SERVER
+                            {
+                                self.states.current_page = Page::SERVER;
+                                self.states.main_page.selected_entity.unselect_request();
                             };
 
                             if server_page_resp.contains_pointer() {

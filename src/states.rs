@@ -135,6 +135,13 @@ impl States {
 
     /// Saving only selected Entity
     pub fn save_selected(&mut self, save_to_path: Option<PathBuf>) {
+        if self.current_page == Page::MAIN {
+            self.save_selected_for_main_page(save_to_path);
+        }
+        // TODO: добавить для серверной страницы
+    }
+
+    fn save_selected_for_main_page(&mut self, save_to_path: Option<PathBuf>) {
         let request = self.main_page.selected_request_mut();
 
         if request.is_some() {

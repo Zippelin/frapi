@@ -85,6 +85,18 @@ impl ServersPage {
         None
     }
 
+    pub fn get_selected_ws_server(&self) -> Option<&WsServer> {
+        if !self.selected_server.is_selected() {
+            return None;
+        };
+
+        if self.selected_server.is_ws() {
+            return Some(&self.ws_servers[self.selected_server.get_idx()]);
+        };
+
+        None
+    }
+
     pub fn get_selected_http_server_mut(&mut self) -> Option<&mut HttpServer> {
         if !self.selected_server.is_selected() {
             return None;
@@ -92,6 +104,18 @@ impl ServersPage {
 
         if self.selected_server.is_http() {
             return Some(&mut self.http_servers[self.selected_server.get_idx()]);
+        };
+
+        None
+    }
+
+    pub fn get_selected_http_server(&self) -> Option<&HttpServer> {
+        if !self.selected_server.is_selected() {
+            return None;
+        };
+
+        if self.selected_server.is_http() {
+            return Some(&self.http_servers[self.selected_server.get_idx()]);
         };
 
         None
@@ -190,5 +214,15 @@ impl ServersPage {
             }
             selected_server::SelectedServerType::None => None,
         }
+    }
+
+    pub fn server_is_changed(&self) -> bool {
+        if let Some(server) = self.get_selected_http_server() {
+            return server.is_changed;
+        }
+        if let Some(server) = self.get_selected_ws_server() {
+            return server.is_changed;
+        }
+        false
     }
 }

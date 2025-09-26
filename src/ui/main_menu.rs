@@ -258,11 +258,14 @@ impl MainMenu {
                         },
                     );
 
-                    let space = if states.main_page.selected_entity.is_selected() {
+                    let space = if states.main_page.selected_entity.is_selected()
+                        || states.servers_page.selected_server.is_selected()
+                    {
                         ui.available_width() - 500.
                     } else {
                         ui.available_width() - 330.
                     };
+
                     ui.add_space(space);
 
                     self.update_search_and_new(ctx, ui, states);
@@ -347,13 +350,23 @@ impl MainMenu {
     }
 
     fn update_cancel_save(&self, ui: &mut Ui, states: &mut States) {
-        if !states.main_page.selected_entity.is_selected() {
+        if states.current_page == Page::MAIN && !states.main_page.selected_entity.is_selected() {
             return;
         }
+
+        if states.current_page == Page::SERVER && !states.servers_page.selected_server.is_selected()
+        {
+            return;
+        }
+
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.add_space(30.);
 
-            let entity_is_changed = states.main_page.entity_is_changed();
+            let entity_is_changed = if states.current_page == Page::MAIN {
+                states.main_page.entity_is_changed()
+            } else {
+                states.servers_page.server_is_changed()
+            };
 
             ui.style_mut().spacing.button_padding = vec2(10., 10.);
             if ui
@@ -381,7 +394,10 @@ impl MainMenu {
                 )
                 .clicked()
             {
-                states.main_page.cancel_changes_of_selected_entity();
+                if states.current_page == Page::MAIN {
+                    states.main_page.cancel_changes_of_selected_entity();
+                } else {
+                }
             };
             if ui
                 .add(

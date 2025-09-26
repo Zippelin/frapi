@@ -2,17 +2,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::states::servers_page::server::response::{
-    ServerResponse, ServerResponseField, ServerResponseFiledType,
+    ServerResponse, ServerResponseField, ServerResponseFieldType,
 };
 
 impl From<&ServerResponseField> for Value {
     fn from(value: &ServerResponseField) -> Self {
         match value.field_type {
-            ServerResponseFiledType::String => Value::String(value.value.as_string()),
-            ServerResponseFiledType::Bool => Value::Bool(value.value.as_bool()),
-            ServerResponseFiledType::Null => Value::Null,
-            ServerResponseFiledType::Numeric => Value::from(value.value.as_string()),
-            ServerResponseFiledType::Object => {
+            ServerResponseFieldType::String => Value::String(value.value.as_string()),
+            ServerResponseFieldType::Bool => Value::Bool(value.value.as_bool()),
+            ServerResponseFieldType::Null => Value::Null,
+            ServerResponseFieldType::Numeric => Value::from(value.value.as_string()),
+            ServerResponseFieldType::Object => {
                 let objects = value
                     .value
                     .as_object()
@@ -22,25 +22,25 @@ impl From<&ServerResponseField> for Value {
                     .map(|f| {
                         // println!("Iterated over: {:?}", f);
                         match f.field_type {
-                            ServerResponseFiledType::String => {
+                            ServerResponseFieldType::String => {
                                 (f.key.clone(), Value::String(f.value.as_string()))
                             }
-                            ServerResponseFiledType::Bool => {
+                            ServerResponseFieldType::Bool => {
                                 (f.key.clone(), Value::Bool(f.value.as_bool()))
                             }
-                            ServerResponseFiledType::Null => (f.key.clone(), Value::Null),
-                            ServerResponseFiledType::Numeric => {
+                            ServerResponseFieldType::Null => (f.key.clone(), Value::Null),
+                            ServerResponseFieldType::Numeric => {
                                 (f.key.clone(), Value::from(f.value.as_string()))
                             }
-                            ServerResponseFiledType::Object => (f.key.clone(), Value::from(f)),
-                            ServerResponseFiledType::Array => (f.key.clone(), Value::from(f)),
+                            ServerResponseFieldType::Object => (f.key.clone(), Value::from(f)),
+                            ServerResponseFieldType::Array => (f.key.clone(), Value::from(f)),
                         }
                     })
                     .collect();
                 // println!("converted object: {:?}", objects);
                 Value::Object(objects)
             }
-            ServerResponseFiledType::Array => {
+            ServerResponseFieldType::Array => {
                 let objects = value
                     .value
                     .as_object()
@@ -48,18 +48,18 @@ impl From<&ServerResponseField> for Value {
                     .iter()
                     .filter(|p| !p.key.is_empty())
                     .map(|f| match f.field_type {
-                        ServerResponseFiledType::String => {
+                        ServerResponseFieldType::String => {
                             (f.key.clone(), Value::String(f.value.as_string()))
                         }
-                        ServerResponseFiledType::Bool => {
+                        ServerResponseFieldType::Bool => {
                             (f.key.clone(), Value::Bool(f.value.as_bool()))
                         }
-                        ServerResponseFiledType::Null => (f.key.clone(), Value::Null),
-                        ServerResponseFiledType::Numeric => {
+                        ServerResponseFieldType::Null => (f.key.clone(), Value::Null),
+                        ServerResponseFieldType::Numeric => {
                             (f.key.clone(), Value::from(f.value.as_string()))
                         }
-                        ServerResponseFiledType::Object => (f.key.clone(), Value::from(f)),
-                        ServerResponseFiledType::Array => (f.key.clone(), Value::from(f)),
+                        ServerResponseFieldType::Object => (f.key.clone(), Value::from(f)),
+                        ServerResponseFieldType::Array => (f.key.clone(), Value::from(f)),
                     })
                     .collect();
                 Value::Object(objects)

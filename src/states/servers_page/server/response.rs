@@ -7,7 +7,7 @@ use crate::settings::servers::server::response::ServerResponseSettings;
 
 /// Server response field types
 #[derive(Clone, Debug, PartialEq)]
-pub enum ServerResponseFiledType {
+pub enum ServerResponseFieldType {
     String,
     Bool,
     Null,
@@ -71,13 +71,19 @@ impl ServerResponseFiledValue {
     }
 }
 
-/// Server  response fields
+/// Server  response field
 #[derive(Clone, Debug, PartialEq)]
 pub struct ServerResponseField {
+    // Id for field - must be enique
     pub id: String,
-    pub field_type: ServerResponseFiledType,
+    // Type of field
+    pub field_type: ServerResponseFieldType,
+    //  key value for field name
     pub key: String,
+    // Value of field
     pub value: ServerResponseFiledValue,
+    // Mark that this field should be deleted on next frame
+    pub marked_for_delete: bool,
 }
 
 impl ServerResponseField {
@@ -92,17 +98,22 @@ impl ServerResponseField {
         self.value = ServerResponseFiledValue::Object(vec![ServerResponseField::default()])
     }
 
+    pub fn set_field_default_bool(&mut self) {
+        self.value = ServerResponseFiledValue::Bool(true)
+    }
+
     pub fn default() -> Self {
         Self {
             id: Uuid::new_v4().to_string(),
-            field_type: ServerResponseFiledType::String,
+            field_type: ServerResponseFieldType::String,
             key: "".into(),
             value: ServerResponseFiledValue::String("".into()),
+            marked_for_delete: false,
         }
     }
 
     pub fn drop(&mut self) {
-        self.field_type = ServerResponseFiledType::String;
+        self.field_type = ServerResponseFieldType::String;
         self.key = "".into();
         self.value = ServerResponseFiledValue::String("".into());
     }
@@ -111,17 +122,17 @@ impl ServerResponseField {
 impl From<&(String, Value)> for ServerResponseField {
     fn from(value: &(String, Value)) -> Self {
         let field_type = if value.1.is_boolean() {
-            ServerResponseFiledType::Bool
+            ServerResponseFieldType::Bool
         } else if value.1.is_null() {
-            ServerResponseFiledType::Null
+            ServerResponseFieldType::Null
         } else if value.1.is_f64() || value.1.is_i64() {
-            ServerResponseFiledType::Numeric
+            ServerResponseFieldType::Numeric
         } else if value.1.is_array() {
-            ServerResponseFiledType::Array
+            ServerResponseFieldType::Array
         } else if value.1.is_object() {
-            ServerResponseFiledType::Object
+            ServerResponseFieldType::Object
         } else {
-            ServerResponseFiledType::String
+            ServerResponseFieldType::String
         };
 
         let converted_value = match &value.1 {
@@ -165,19 +176,20 @@ impl From<&(String, Value)> for ServerResponseField {
             field_type,
             key: value.0.clone(),
             value: converted_value,
+            marked_for_delete: false,
         }
     }
 }
 
-impl Display for ServerResponseFiledType {
+impl Display for ServerResponseFieldType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ServerResponseFiledType::String => write!(f, "String"),
-            ServerResponseFiledType::Bool => write!(f, "Bool"),
-            ServerResponseFiledType::Null => write!(f, "Null"),
-            ServerResponseFiledType::Numeric => write!(f, "Numeric"),
-            ServerResponseFiledType::Object => write!(f, "Object"),
-            ServerResponseFiledType::Array => write!(f, "Array"),
+            ServerResponseFieldType::String => write!(f, "String"),
+            ServerResponseFieldType::Bool => write!(f, "Bool"),
+            ServerResponseFieldType::Null => write!(f, "Null"),
+            ServerResponseFieldType::Numeric => write!(f, "Numeric"),
+            ServerResponseFieldType::Object => write!(f, "Object"),
+            ServerResponseFieldType::Array => write!(f, "Array"),
         }
     }
 }

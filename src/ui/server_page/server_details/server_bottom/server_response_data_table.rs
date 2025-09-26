@@ -1,19 +1,23 @@
 use egui::{
-    vec2, Align, Button, ComboBox, Frame, InnerResponse, Label, Margin, Response, RichText,
-    ScrollArea, Stroke, TextEdit, Ui,
+    vec2, Align, Button, ComboBox, Frame, Label, Margin, Response, RichText, ScrollArea, Stroke,
+    TextEdit, Ui,
 };
 
-use crate::states::{
-    servers_page::server::response::{
-        ServerResponse, ServerResponseField, ServerResponseFiledType,
+use crate::{
+    states::{
+        servers_page::server::response::{
+            ServerResponse, ServerResponseField, ServerResponseFieldType,
+        },
+        style::Style,
     },
-    style::Style,
+    ui::icons::Icon,
 };
 
-pub struct ServerCollectionTable {}
+pub struct ServerResponseDataTable {}
 
-impl ServerCollectionTable {
-    pub fn update(ui: &mut Ui, server_response: &mut ServerResponse, style: &Style) {
+impl ServerResponseDataTable {
+    pub fn update(ui: &mut Ui, server_response: &mut ServerResponse, style: &Style) -> bool {
+        let mut is_changed = false;
         ui.add(
             TextEdit::singleline(server_response.name_mut())
                 .desired_width(ui.available_width())
@@ -38,93 +42,208 @@ impl ServerCollectionTable {
                     ui.style_mut().visuals.widgets.active.expansion = 0.;
                     ui.style_mut().visuals.widgets.hovered.expansion = 0.;
 
-                    Self::update_response_table(ui, 0, server_response.fields_mut(), false, style);
+                    is_changed = Self::update_response_table(
+                        ui,
+                        0,
+                        server_response.fields_mut(),
+                        false,
+                        style,
+                    );
                 });
         });
+        is_changed
     }
 
-    // TODO: решить как хранить новые поля инкременталь, по идее - это должно быть последнее поле во всех вложенных объектах
     fn update_response_table(
         ui: &mut Ui,
         folding_count: usize,
         response_fields: &mut Vec<ServerResponseField>,
         label_read_only: bool,
         style: &Style,
-    ) {
-        for i in 0..response_fields.len() - 1 {
+    ) -> bool {
+        let mut is_changed = false;
+        let mut response_fields_len = response_fields.len() - 1;
+        for i in 0..response_fields_len {
+            // If current field marked for deletion on pref frame
+            // We reduce array len and delete this item so it wont be drawn
+            // In debug mode this method will cause debug info blinking on error cause by
+            // data deleteion that was used on last frame for draw.
+            // With Release builds it wont be notisable
+            if response_fields[i].marked_for_delete {
+                response_fields.remove(i);
+                response_fields_len -= 1;
+                is_changed = true
+            }
+
             match response_fields[i].field_type {
-                ServerResponseFiledType::Null => {
+                // Adding Null field
+                ServerResponseFieldType::Null => {
                     ui.horizontal(|ui| {
-                        Self::update_table_row_label(
+                        if folding_count > 0 {
+                            ui.label(RichText::new(Icon::arrow_bottom_right()));
+                        }
+
+                        let key_resp = Self::update_table_row_label(
                             ui,
                             folding_count,
                             &mut response_fields[i],
                             style,
                         );
-                        Self::update_table_row_type(ui, &mut response_fields[i], style);
-                        ui.add(Button::new("X").min_size(vec2(20., 20.)));
+                        let type_resp =
+                            Self::update_table_row_type(ui, &mut response_fields[i], style);
+                        ui.add_space(ui.available_width() - 40.);
+
+                        if key_resp.changed() || type_resp.is_some() && type_resp.unwrap().changed()
+                        {
+                            is_changed = true
+                        }
+                        if ui.add(Button::new("X").min_size(vec2(20., 20.))).clicked() {
+                            response_fields[i].marked_for_delete = true;
+                        }
                     });
                 }
-                ServerResponseFiledType::Bool => {
+                // Adding Bool field
+                ServerResponseFieldType::Bool => {
                     ui.horizontal(|ui| {
-                        Self::update_table_row_label(
+                        if folding_count > 0 {
+                            ui.label(RichText::new(Icon::arrow_bottom_right()));
+                        }
+
+                        let key_resp = Self::update_table_row_label(
                             ui,
                             folding_count,
                             &mut response_fields[i],
                             style,
                         );
-                        Self::update_table_row_type(ui, &mut response_fields[i], style);
-                        Self::update_table_row_value_as_bool(ui, &mut response_fields[i], style);
-                        ui.add(Button::new("X").min_size(vec2(20., 20.)));
+                        let type_resp =
+                            Self::update_table_row_type(ui, &mut response_fields[i], style);
+                        let value_is_changed = Self::update_table_row_value_as_bool(
+                            ui,
+                            &mut response_fields[i],
+                            style,
+                        );
+                        ui.add_space(ui.available_width() - 40.);
+
+                        if key_resp.changed()
+                            || type_resp.is_some() && type_resp.unwrap().changed()
+                            || value_is_changed
+                        {
+                            is_changed = true
+                        }
+                        if ui.add(Button::new("X").min_size(vec2(20., 20.))).clicked() {
+                            response_fields[i].marked_for_delete = true;
+                        }
                     });
                 }
-                ServerResponseFiledType::Numeric => {
+                // Adding Numeric field
+                ServerResponseFieldType::Numeric => {
                     ui.horizontal(|ui| {
-                        Self::update_table_row_label(
+                        if folding_count > 0 {
+                            ui.label(RichText::new(Icon::arrow_bottom_right()));
+                        }
+
+                        let key_resp = Self::update_table_row_label(
                             ui,
                             folding_count,
                             &mut response_fields[i],
                             style,
                         );
-                        Self::update_table_row_type(ui, &mut response_fields[i], style);
-                        Self::update_table_row_value_as_numeric(ui, &mut response_fields[i], style);
-                        ui.add(Button::new("X").min_size(vec2(20., 20.)));
+                        let type_resp =
+                            Self::update_table_row_type(ui, &mut response_fields[i], style);
+                        let value_resp = Self::update_table_row_value_as_numeric(
+                            ui,
+                            &mut response_fields[i],
+                            style,
+                        );
+
+                        if key_resp.changed()
+                            || type_resp.is_some() && type_resp.unwrap().changed()
+                            || value_resp.is_some() && value_resp.unwrap().changed()
+                        {
+                            is_changed = true
+                        }
+                        if ui.add(Button::new("X").min_size(vec2(20., 20.))).clicked() {
+                            response_fields[i].marked_for_delete = true;
+                        }
                     });
                 }
-                ServerResponseFiledType::String => {
+                // Adding String field
+                ServerResponseFieldType::String => {
                     ui.horizontal(|ui| {
+                        if folding_count > 0 {
+                            ui.label(RichText::new(Icon::arrow_bottom_right()));
+                        }
                         if label_read_only {
                             Self::update_table_row_index(ui, i, style);
                         } else {
-                            Self::update_table_row_label(
+                            let key_resp = Self::update_table_row_label(
                                 ui,
                                 folding_count,
                                 &mut response_fields[i],
                                 style,
                             );
+
+                            if key_resp.changed() {
+                                is_changed = true
+                            }
                         }
 
-                        Self::update_table_row_type(ui, &mut response_fields[i], style);
-                        Self::update_table_row_value_as_string(ui, &mut response_fields[i], style);
-                        ui.add(Button::new("X").min_size(vec2(20., 20.)));
+                        let type_resp =
+                            Self::update_table_row_type(ui, &mut response_fields[i], style);
+                        let value_resp = Self::update_table_row_value_as_string(
+                            ui,
+                            &mut response_fields[i],
+                            style,
+                        );
+
+                        if type_resp.is_some() && type_resp.unwrap().changed()
+                            || value_resp.is_some() && value_resp.unwrap().changed()
+                        {
+                            is_changed = true
+                        }
+                        if ui.add(Button::new("X").min_size(vec2(20., 20.))).clicked() {
+                            // response_fields.swap_remove(i);
+                            response_fields[i].marked_for_delete = true;
+                            return;
+                        }
                     });
                 }
-                ServerResponseFiledType::Array => {
+                // Adding Array field
+                ServerResponseFieldType::Array => {
+                    // Label and field type
                     ui.horizontal(|ui| {
-                        Self::update_table_row_label(
+                        if folding_count > 0 {
+                            ui.label(RichText::new(Icon::arrow_bottom_right()));
+                        }
+
+                        let key_resp = Self::update_table_row_label(
                             ui,
                             folding_count,
                             &mut response_fields[i],
                             style,
                         );
-                        Self::update_table_row_type(ui, &mut response_fields[i], style);
+                        let type_rep =
+                            Self::update_table_row_type(ui, &mut response_fields[i], style);
+
+                        if key_resp.changed() || type_rep.is_some() && type_rep.unwrap().changed() {
+                            is_changed = true
+                        }
+
                         ui.add_space(ui.available_width() - 40.);
-                        ui.add(Button::new("X").min_size(vec2(20., 20.)));
+                        ui.label(RichText::new(Icon::arrow_bottom_right()));
+                        if ui.add(Button::new("X").min_size(vec2(20., 20.))).clicked() {
+                            response_fields[i].marked_for_delete = true;
+                        }
                     });
 
+                    // Folded data of array
                     ui.horizontal(|ui| {
                         ui.add_space(15.);
                         ui.vertical(|ui| {
+                            let mut inner_field = match response_fields[i].value.as_object_mut() {
+                                Some(val) => val,
+                                None => return,
+                            };
                             Frame::new()
                                 .fill(if folding_count % 2 == 0 {
                                     style.details_panel().weak.gamma_multiply(0.3)
@@ -133,30 +252,47 @@ impl ServerCollectionTable {
                                 })
                                 .inner_margin(Margin::same(10))
                                 .show(ui, |ui| {
-                                    Self::update_response_table(
+                                    is_changed = Self::update_response_table(
                                         ui,
                                         folding_count + 1,
-                                        &mut response_fields[i].value.as_object_mut().unwrap(),
+                                        &mut inner_field,
                                         true,
                                         style,
                                     );
-                                })
+                                });
                         });
                     });
                 }
-                ServerResponseFiledType::Object => {
+                // Adding Map field
+                ServerResponseFieldType::Object => {
+                    // Lavel and field type
                     ui.horizontal(|ui| {
-                        Self::update_table_row_label(
+                        if folding_count > 0 {
+                            ui.label(RichText::new(Icon::arrow_bottom_right()));
+                        }
+
+                        let key_resp = Self::update_table_row_label(
                             ui,
                             folding_count,
                             &mut response_fields[i],
                             style,
                         );
-                        Self::update_table_row_type(ui, &mut response_fields[i], style);
+                        let type_resp =
+                            Self::update_table_row_type(ui, &mut response_fields[i], style);
+
+                        if key_resp.changed() || type_resp.is_some() && type_resp.unwrap().changed()
+                        {
+                            is_changed = true
+                        }
+                        ui.label(RichText::new(Icon::arrow_bottom_right()));
                         ui.add_space(ui.available_width() - 40.);
-                        ui.add(Button::new("X").min_size(vec2(20., 20.)));
+                        if ui.add(Button::new("X").min_size(vec2(20., 20.))).clicked() {
+                            // response_fields.swap_remove(i);
+                            response_fields[i].marked_for_delete = true;
+                        }
                     });
 
+                    // Folded data of Map
                     ui.horizontal(|ui| {
                         ui.add_space(15.);
                         ui.vertical(|ui| {
@@ -168,10 +304,15 @@ impl ServerCollectionTable {
                                 })
                                 .inner_margin(Margin::same(10))
                                 .show(ui, |ui| {
-                                    Self::update_response_table(
+                                    let mut inner_field =
+                                        match response_fields[i].value.as_object_mut() {
+                                            Some(val) => val,
+                                            None => return,
+                                        };
+                                    is_changed = Self::update_response_table(
                                         ui,
                                         folding_count + 1,
-                                        &mut response_fields[i].value.as_object_mut().unwrap(),
+                                        &mut inner_field,
                                         false,
                                         style,
                                     );
@@ -182,9 +323,14 @@ impl ServerCollectionTable {
             }
         }
 
+        // Part with new value for parrent object
         let mut added_new_field = false;
         let index_of_new = response_fields.len() - 1;
         ui.horizontal(|ui| {
+            if folding_count > 0 {
+                ui.label(RichText::new(Icon::arrow_bottom_right()));
+            }
+
             if label_read_only {
                 Self::update_table_row_index(ui, index_of_new, style);
 
@@ -225,7 +371,9 @@ impl ServerCollectionTable {
         // Adding new value to response
         if added_new_field {
             response_fields.push(ServerResponseField::default());
-        }
+            is_changed = true;
+        };
+        is_changed
     }
 
     fn update_table_row_label(
@@ -234,13 +382,14 @@ impl ServerCollectionTable {
         field: &mut ServerResponseField,
         style: &Style,
     ) -> Response {
+        let width = (ui.available_width() / 2. - 100.) - (15 * folding_count) as f32;
         ui.add(
             TextEdit::singleline(&mut field.key)
-                .desired_width((ui.available_width() / 2. - 100.) - (15 * folding_count) as f32)
+                .desired_width(width)
                 .text_color(style.text_color().main)
                 .background_color(style.details_panel().weak)
                 .font(style.fonts.textedit_small())
-                .min_size(vec2(ui.available_width() / 2. - 100., 20.))
+                .min_size(vec2(width, 20.))
                 .vertical_align(Align::Center)
                 .hint_text("response name"),
         )
@@ -249,7 +398,8 @@ impl ServerCollectionTable {
     fn update_table_row_index(ui: &mut Ui, index: usize, style: &Style) -> Response {
         ui.add_sized(
             vec2(50., 20.),
-            Label::new(index.to_string()).selectable(false),
+            Label::new(RichText::new(index.to_string()).color(style.text_color().main))
+                .selectable(false),
         )
     }
 
@@ -268,27 +418,32 @@ impl ServerCollectionTable {
 
                 let resp_null = ui.selectable_value(
                     &mut field.field_type,
-                    ServerResponseFiledType::Null,
+                    ServerResponseFieldType::Null,
                     RichText::new("Null").color(style.text_color().main),
+                );
+                let resp_bool = ui.selectable_value(
+                    &mut field.field_type,
+                    ServerResponseFieldType::Bool,
+                    RichText::new("Bool").color(style.text_color().main),
                 );
                 let resp_num = ui.selectable_value(
                     &mut field.field_type,
-                    ServerResponseFiledType::Numeric,
+                    ServerResponseFieldType::Numeric,
                     RichText::new("Numeric").color(style.text_color().main),
                 );
                 let resp_str = ui.selectable_value(
                     &mut field.field_type,
-                    ServerResponseFiledType::String,
+                    ServerResponseFieldType::String,
                     RichText::new("String").color(style.text_color().main),
                 );
                 let resp_arr = ui.selectable_value(
                     &mut field.field_type,
-                    ServerResponseFiledType::Array,
+                    ServerResponseFieldType::Array,
                     RichText::new("Array").color(style.text_color().main),
                 );
                 let resp_obj = ui.selectable_value(
                     &mut field.field_type,
-                    ServerResponseFiledType::Object,
+                    ServerResponseFieldType::Object,
                     RichText::new("Object").color(style.text_color().main),
                 );
 
@@ -311,6 +466,10 @@ impl ServerCollectionTable {
                 if resp_obj.changed() {
                     field.set_field_default_object();
                     return resp_obj;
+                }
+                if resp_bool.changed() {
+                    field.set_field_default_bool();
+                    return resp_bool;
                 }
                 return resp_null;
             })
@@ -359,7 +518,13 @@ impl ServerCollectionTable {
         return None;
     }
 
-    fn update_table_row_value_as_bool(ui: &mut Ui, field: &mut ServerResponseField, style: &Style) {
+    // Draw true\false buttons, return flag signaled if changes made
+    fn update_table_row_value_as_bool(
+        ui: &mut Ui,
+        field: &mut ServerResponseField,
+        style: &Style,
+    ) -> bool {
+        let mut is_changed = false;
         ui.horizontal(|ui| {
             ui.style_mut().spacing.item_spacing = vec2(1., 0.);
             if let Some(field) = field.value.as_bool_mut() {
@@ -367,7 +532,7 @@ impl ServerCollectionTable {
                     .add(
                         Button::new(RichText::new("true").color(style.text_color().main)).fill(
                             if *field {
-                                style.details_panel().weak
+                                style.color_success()
                             } else {
                                 style.details_panel().main
                             },
@@ -376,6 +541,7 @@ impl ServerCollectionTable {
                     .clicked()
                 {
                     *field = true;
+                    is_changed = true;
                 };
 
                 if ui
@@ -384,15 +550,17 @@ impl ServerCollectionTable {
                             if *field {
                                 style.details_panel().main
                             } else {
-                                style.details_panel().weak
+                                style.color_danger()
                             },
                         ),
                     )
                     .clicked()
                 {
                     *field = false;
+                    is_changed = true;
                 }
             }
         });
+        is_changed
     }
 }

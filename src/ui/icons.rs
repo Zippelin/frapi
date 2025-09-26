@@ -21,6 +21,9 @@ impl Icon {
     pub fn check() -> String {
         format!("\u{2714}")
     }
+    pub fn arrow_bottom_right() -> String {
+        "↘".into()
+    }
 
     pub fn trash_black() -> ImageSource<'static> {
         include_image!("../../assets/trash-black.png")

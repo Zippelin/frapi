@@ -52,6 +52,7 @@ impl ServersList {
                             .servers_page
                             .selected_server
                             .select_http(filtered_http_server.server_idx);
+                        states.servers_page.selected_response = None;
                     };
                 }
 
@@ -96,6 +97,7 @@ impl ServersList {
                             .servers_page
                             .selected_server
                             .select_ws(filtered_ws_server.server_idx);
+                        states.servers_page.selected_response = None;
                     };
                 }
             });
