@@ -1,5 +1,7 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::states::servers_page::server::response::{
     ServerResponse, ServerResponseField, ServerResponseFieldType,
@@ -7,20 +9,22 @@ use crate::states::servers_page::server::response::{
 
 impl From<&ServerResponseField> for Value {
     fn from(value: &ServerResponseField) -> Self {
+        // println!("from: {:?}", value);
+        // println!("===");
         match value.field_type {
             ServerResponseFieldType::String => Value::String(value.value.as_string()),
             ServerResponseFieldType::Bool => Value::Bool(value.value.as_bool()),
             ServerResponseFieldType::Null => Value::Null,
             ServerResponseFieldType::Numeric => Value::from(value.value.as_string()),
             ServerResponseFieldType::Object => {
-                let objects = value
+                let objects: HashMap<String, Value> = value
                     .value
                     .as_object()
                     .unwrap()
                     .iter()
                     .filter(|p| !p.key.is_empty())
                     .map(|f| {
-                        // println!("Iterated over: {:?}", f);
+                        println!("Iterated over: {:?}", f);
                         match f.field_type {
                             ServerResponseFieldType::String => {
                                 (f.key.clone(), Value::String(f.value.as_string()))
@@ -38,10 +42,11 @@ impl From<&ServerResponseField> for Value {
                     })
                     .collect();
                 // println!("converted object: {:?}", objects);
-                Value::Object(objects)
+                // Value::Array(objects)
+                json!(objects)
             }
             ServerResponseFieldType::Array => {
-                let objects = value
+                let objects: Vec<(String, Value)> = value
                     .value
                     .as_object()
                     .unwrap()
@@ -62,7 +67,8 @@ impl From<&ServerResponseField> for Value {
                         ServerResponseFieldType::Array => (f.key.clone(), Value::from(f)),
                     })
                     .collect();
-                Value::Object(objects)
+                // Value::Object(objects)
+                json!(objects)
             }
         }
     }

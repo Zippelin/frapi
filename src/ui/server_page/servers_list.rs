@@ -1,5 +1,5 @@
 use egui::{
-    Align, CentralPanel, Color32, Frame, Grid, Label, Layout, Margin, RichText, ScrollArea, Stroke,
+    Align, CentralPanel, Frame, Grid, Label, Layout, Margin, RichText, ScrollArea, Stroke,
     TopBottomPanel, Ui,
 };
 

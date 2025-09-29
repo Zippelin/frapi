@@ -373,6 +373,7 @@ impl ServerResponseDataTable {
             response_fields.push(ServerResponseField::default());
             is_changed = true;
         };
+
         is_changed
     }
 

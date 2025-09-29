@@ -32,7 +32,7 @@ impl Into<reqwest::Method> for Method {
             Method::POST => reqwest::Method::POST,
             Method::PUT => reqwest::Method::PUT,
             Method::PATCH => reqwest::Method::PATCH,
-            // TODO: reqwester dont support this
+            // TODO: requester dont support this
             //HTTPMethod::UPDATE => Method::PATCH,
             Method::DELETE => reqwest::Method::DELETE,
         }
