@@ -62,7 +62,7 @@ impl ServersDetails {
                         }
                     });
 
-                // Server routes and list of collections
+                // Server routes and list of routes
                 CentralPanel::default()
                     .frame(Frame::new().fill(states.style.details_panel().main))
                     .show_inside(ui, |ui| {

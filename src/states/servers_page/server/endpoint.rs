@@ -33,4 +33,16 @@ impl ServerEndpoint {
         self.method = other.method.clone();
         self.response_selectors = other.response_selectors.iter().map(|f| f.clone()).collect();
     }
+
+    pub fn add_default_response_selector(&mut self) {
+        self.response_selectors.push(ResponseSelector::default());
+    }
+
+    pub fn default() -> Self {
+        Self {
+            uri: "/".into(),
+            method: Method::GET,
+            response_selectors: vec![],
+        }
+    }
 }

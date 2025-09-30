@@ -536,6 +536,42 @@ impl MainMenu {
                             states.servers_page.drop_filter();
                         };
                     }
+
+                    if states.servers_page.selected_server.is_selected()
+                        && states.servers_page.selected_server.is_http()
+                    {
+                        if ui
+                            .button(
+                                states
+                                    .style
+                                    .fonts
+                                    .menu_text("Endpoint")
+                                    .color(states.style.text_color().main),
+                            )
+                            .clicked()
+                        {
+                            states.servers_page.new_http_server_endpoint();
+                            states.servers_page.drop_filter();
+                        };
+                    }
+
+                    if states.servers_page.selected_server.is_selected()
+                        && states.servers_page.selected_server.is_ws()
+                    {
+                        if ui
+                            .button(
+                                states
+                                    .style
+                                    .fonts
+                                    .menu_text("Selector")
+                                    .color(states.style.text_color().main),
+                            )
+                            .clicked()
+                        {
+                            states.servers_page.new_ws_server_selector();
+                            states.servers_page.drop_filter();
+                        };
+                    }
                 }
             });
 

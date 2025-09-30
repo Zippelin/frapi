@@ -11,16 +11,30 @@ impl ServerSettings {
     /// Draw server settings, return bool if data was changed
     pub fn update_as_ws(ui: &mut Ui, server: &mut WsServer, style: &Style) -> bool {
         // is_changed
-        Self::update_generic_settings(
+        let (is_changed, is_started, is_stoped) = Self::update_generic_settings(
             ui,
             &mut server.draft.name,
             &mut server.draft.port,
             &mut server.draft.base_uri,
             server.is_working,
             style,
-        )
+        );
+
+        if is_started {
+            server.is_working = true;
+            // server.executor.run();
+        }
+
+        if is_stoped {
+            server.is_working = false;
+            // server.executor.stop();
+        }
+
+        is_changed
     }
 
+    /// Generic draw for server setting.
+    /// Return tuplet - settings_is_changed, server_is_started, server_is_stoped
     fn update_generic_settings(
         ui: &mut Ui,
         server_name: &mut String,
@@ -28,8 +42,10 @@ impl ServerSettings {
         server_uri: &mut String,
         server_is_working: bool,
         style: &Style,
-    ) -> bool {
+    ) -> (bool, bool, bool) {
         let mut is_changed = false;
+        let mut is_started = false;
+        let mut is_stoped = false;
 
         Frame::new()
             .fill(style.details_panel().main)
@@ -123,19 +139,28 @@ impl ServerSettings {
                 ui.add_space(10.);
 
                 ui.horizontal(|ui| {
-                    ui.add(
-                        Button::new(
-                            RichText::new(if server_is_working { "Start" } else { "Stop" })
-                                .font(style.fonts.header2())
-                                .color(style.text_color().main),
+                    if ui
+                        .add(
+                            Button::new(
+                                RichText::new(if server_is_working { "Stop" } else { "Start" })
+                                    .font(style.fonts.header2())
+                                    .color(style.text_color().main),
+                            )
+                            .min_size(vec2(ui.available_width(), 40.))
+                            .fill(if server_is_working {
+                                style.color_danger()
+                            } else {
+                                style.color_success()
+                            }),
                         )
-                        .min_size(vec2(ui.available_width(), 40.))
-                        .fill(if server_is_working {
-                            style.color_danger()
+                        .clicked()
+                    {
+                        if server_is_working {
+                            is_stoped = true
                         } else {
-                            style.color_success()
-                        }),
-                    );
+                            is_started = true
+                        }
+                    };
                 });
 
                 ui.add_space(ui.available_height());
@@ -145,18 +170,38 @@ impl ServerSettings {
                 }
             })
         });
-        is_changed
+        (is_changed, is_started, is_stoped)
     }
 
     /// Draw server settings, return bool if data was changed
     pub fn update_as_http(ui: &mut Ui, server: &mut HttpServer, style: &Style) -> bool {
-        Self::update_generic_settings(
+        let (is_changed, is_started, is_stoped) = Self::update_generic_settings(
             ui,
             &mut server.draft.name,
             &mut server.draft.port,
             &mut server.draft.base_uri,
             server.is_working,
             style,
-        )
+        );
+
+        if is_started {
+            server.is_working = true;
+            server.executor.run(&server.draft);
+        }
+
+        if is_stoped {
+            server.is_working = false;
+            server.executor.stop();
+        }
+
+        let (server_called_stop, logs) = server.executor.read_state();
+        if server_called_stop {
+            server.is_working = false
+        }
+
+        if logs.len() > 0 {
+            println!("{:?}", logs);
+        }
+        is_changed
     }
 }

@@ -13,6 +13,18 @@ pub enum Method {
     DELETE,
 }
 
+impl Into<rocket::http::Method> for Method {
+    fn into(self) -> rocket::http::Method {
+        match self {
+            Method::GET => rocket::http::Method::Get,
+            Method::POST => rocket::http::Method::Post,
+            Method::PUT => rocket::http::Method::Put,
+            Method::PATCH => rocket::http::Method::Patch,
+            Method::DELETE => rocket::http::Method::Delete,
+        }
+    }
+}
+
 impl Display for Method {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

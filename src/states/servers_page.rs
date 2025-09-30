@@ -192,6 +192,34 @@ impl ServersPage {
         }
     }
 
+    pub fn new_http_server_endpoint(&mut self) {
+        if !self.selected_server.is_selected() {
+            return;
+        }
+
+        if !self.selected_server.is_http() {
+            return;
+        }
+
+        let server = self.selected_http_server_mut().unwrap();
+        server.add_default_endpoint();
+        server.is_changed = true;
+    }
+
+    pub fn new_ws_server_selector(&mut self) {
+        if !self.selected_server.is_selected() {
+            return;
+        }
+
+        if !self.selected_server.is_ws() {
+            return;
+        }
+
+        let server = self.selected_ws_server_mut().unwrap();
+        server.add_default_response_selector();
+        server.is_changed = true;
+    }
+
     pub fn get_selected_response_mut(&mut self) -> Option<&mut ServerResponse> {
         if self.selected_response.is_none() {
             return None;

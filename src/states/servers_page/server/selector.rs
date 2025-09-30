@@ -36,6 +36,16 @@ impl ResponseSelector {
             ResponseSelectorType::QueryString => "QueryString".into(),
         }
     }
+
+    pub fn default() -> Self {
+        Self {
+            key: "".into(),
+            value: "".into(),
+            response_id: "".into(),
+            selector_type: ResponseSelectorType::Body,
+            is_folded: false,
+        }
+    }
 }
 
 impl From<&ResponseSelectorSettings> for ResponseSelector {

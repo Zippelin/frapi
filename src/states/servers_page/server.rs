@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use crate::{
+    executor::server::HttpServerExecutor,
     settings::servers::server::{HttpServerSettings, WsServerSettings},
     states::servers_page::server::{
         endpoint::ServerEndpoint, logs::ServerLogs, response::ServerResponse,
@@ -36,6 +37,7 @@ pub struct WsServer {
     // mark if entity was changed somehow
     pub is_changed: bool,
     pub logs: ServerLogs,
+    pub executor: HttpServerExecutor,
 }
 
 impl From<&WsServerSettings> for WsServer {
@@ -47,6 +49,7 @@ impl From<&WsServerSettings> for WsServer {
             is_changed: false,
             is_working: false,
             logs: ServerLogs::new(),
+            executor: HttpServerExecutor::new(),
         }
     }
 }
@@ -60,6 +63,7 @@ impl WsServer {
             is_working: false,
             is_changed: false,
             logs: ServerLogs::new(),
+            executor: HttpServerExecutor::new(),
         }
     }
 
@@ -99,6 +103,12 @@ impl WsServer {
         self.draft.copy_from_other(&self.original);
         self.is_changed = false
     }
+
+    pub fn add_default_response_selector(&mut self) {
+        self.draft
+            .response_selectors
+            .push(ResponseSelector::default());
+    }
 }
 
 /// Structure for http server workspace
@@ -115,6 +125,7 @@ pub struct HttpServer {
     // mark if entity was changed somehow
     pub is_changed: bool,
     pub logs: ServerLogs,
+    pub executor: HttpServerExecutor,
 }
 
 impl From<&HttpServerSettings> for HttpServer {
@@ -126,6 +137,7 @@ impl From<&HttpServerSettings> for HttpServer {
             is_working: false,
             is_changed: false,
             logs: ServerLogs::new(),
+            executor: HttpServerExecutor::new(),
         }
     }
 }
@@ -139,6 +151,7 @@ impl HttpServer {
             is_working: false,
             is_changed: false,
             logs: ServerLogs::new(),
+            executor: HttpServerExecutor::new(),
         }
     }
 
@@ -172,6 +185,10 @@ impl HttpServer {
     pub fn cancel_changes(&mut self) {
         self.draft.copy_from_other(&self.original);
         self.is_changed = false
+    }
+
+    pub fn add_default_endpoint(&mut self) {
+        self.draft.endpoints.push(ServerEndpoint::default());
     }
 }
 

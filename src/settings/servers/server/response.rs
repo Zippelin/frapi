@@ -24,7 +24,7 @@ impl From<&ServerResponseField> for Value {
                     .iter()
                     .filter(|p| !p.key.is_empty())
                     .map(|f| {
-                        println!("Iterated over: {:?}", f);
+                        // println!("Iterated over: {:?}", f);
                         match f.field_type {
                             ServerResponseFieldType::String => {
                                 (f.key.clone(), Value::String(f.value.as_string()))

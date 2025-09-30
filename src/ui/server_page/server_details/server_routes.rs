@@ -6,6 +6,7 @@ use egui::{
 };
 
 use crate::{
+    settings::main_settings::entity::request::method::Method,
     states::{
         servers_page::server::{
             endpoint::ServerEndpoint,
@@ -59,9 +60,8 @@ impl ServerRoutes {
             Frame::default()
                 .inner_margin(Margin::same(10))
                 .show(ui, |ui| {
-                    for (_, selector) in &mut server.draft.endpoints.iter_mut().enumerate() {
-                        if Self::update_selector_http(ui, selector, &server.draft.responses, style)
-                        {
+                    for (_, endpoint) in &mut server.draft.endpoints.iter_mut().enumerate() {
+                        if Self::update_endpoint(ui, endpoint, &server.draft.responses, style) {
                             is_changed = true
                         }
                         ui.separator();
@@ -131,6 +131,8 @@ impl ServerRoutes {
             // Remove button expansions so it would blend in one
             ui.style_mut().visuals.widgets.hovered.expansion = 0.;
             ui.style_mut().visuals.widgets.active.expansion = 0.;
+
+            // Button to fold selector type and data with icon
             if ui
                 .add(
                     Button::new(if selector.is_folded {
@@ -146,10 +148,12 @@ impl ServerRoutes {
                 selector.is_folded = !selector.is_folded;
             };
 
+            // Button to fold selector type and data with data
             if ui
                 .add(
                     Button::new(job)
                         .fill(style.details_panel().weak)
+                        .min_size(vec2(130., 10.))
                         .corner_radius(CornerRadius::ZERO),
                 )
                 .clicked()
@@ -165,9 +169,15 @@ impl ServerRoutes {
             // Painting Combobox
             ui.style_mut().visuals.widgets.inactive.weak_bg_fill = style.details_panel().weak;
 
-            let selected_text = responses.get(&selector.response_id).unwrap().name();
+            let selected_text = match responses.get(&selector.response_id) {
+                Some(val) => val.name(),
+                None => "".to_string(),
+            };
+
+            // Selector of responses
             ComboBox::from_id_salt(format!("server-route-{index}-response-selector"))
                 .selected_text(selected_text)
+                .width(140.)
                 .show_ui(ui, |ui| {
                     ui.style_mut().spacing.button_padding = vec2(5., 10.);
 
@@ -186,7 +196,9 @@ impl ServerRoutes {
                 });
         });
 
+        // Expanded data to edict for selector type and data
         if !selector.is_folded {
+            let widget_width = 330.;
             ui.indent(format!("selector-details-{index}"), |ui| {
                 if server_type == ServerType::HTTP {
                     ui.style_mut().visuals.widgets.inactive.weak_bg_fill =
@@ -197,7 +209,7 @@ impl ServerRoutes {
 
                     ComboBox::from_id_salt(format!("server-route-{index}-response-selector"))
                         .selected_text(selector.selector_type.to_string())
-                        .width(ui.available_width())
+                        .width(widget_width)
                         .show_ui(ui, |ui| {
                             ui.style_mut().spacing.button_padding = vec2(5., 5.);
 
@@ -245,11 +257,11 @@ impl ServerRoutes {
                 if ui
                     .add(
                         TextEdit::singleline(&mut selector.key)
-                            .desired_width(ui.available_width())
+                            .desired_width(widget_width - 8.)
                             .text_color(style.text_color().main)
                             .background_color(style.details_panel().weak)
                             .font(style.fonts.textedit_medium())
-                            .min_size(vec2(200., 30.))
+                            .min_size(vec2(widget_width - 8., 30.))
                             .vertical_align(Align::Center)
                             .hint_text("body key"),
                     )
@@ -264,11 +276,11 @@ impl ServerRoutes {
                 if ui
                     .add(
                         TextEdit::singleline(&mut selector.value)
-                            .desired_width(ui.available_width())
+                            .desired_width(widget_width - 8.)
                             .text_color(style.text_color().main)
                             .background_color(style.details_panel().weak)
                             .font(style.fonts.textedit_medium())
-                            .min_size(vec2(200., 30.))
+                            .min_size(vec2(widget_width - 8., 30.))
                             .vertical_align(Align::Center)
                             .hint_text("value"),
                     )
@@ -300,28 +312,59 @@ impl ServerRoutes {
         )
     }
 
-    fn update_selector_http(
+    fn update_endpoint(
         ui: &mut Ui,
         endpoint: &mut ServerEndpoint,
         responses: &HashMap<String, ServerResponse>,
         style: &Style,
     ) -> bool {
+        let mut is_changed = false;
         ui.with_layout(Layout::left_to_right(Align::LEFT), |ui| {
-            ui.add(
-                TextEdit::singleline(&mut endpoint.uri)
-                    .desired_width(150.)
-                    .text_color(style.text_color().main)
-                    .background_color(style.details_panel().weak)
-                    .font(style.fonts.textedit_medium())
-                    .min_size(vec2(150., 50.))
-                    .vertical_align(Align::Center)
-                    .hint_text("endpoint uri"),
-            );
+            ui.style_mut().spacing.item_spacing = vec2(2., 2.);
+            if ui
+                .add(
+                    TextEdit::singleline(&mut endpoint.uri)
+                        .desired_width(150.)
+                        .text_color(style.text_color().main)
+                        .background_color(style.details_panel().weak)
+                        .font(style.fonts.textedit_medium())
+                        .min_size(vec2(150., 54.))
+                        .vertical_align(Align::Center)
+                        .hint_text("endpoint uri"),
+                )
+                .changed()
+            {
+                is_changed = true
+            };
+
+            ui.style_mut().visuals.widgets.inactive.weak_bg_fill = style.details_panel().weak;
+            ui.style_mut().spacing.button_padding = vec2(5., 20.);
+
+            ComboBox::from_id_salt(format!("endpoint-{:?}-method", endpoint))
+                .selected_text(RichText::new(endpoint.method.to_string()))
+                .width(100.)
+                .show_ui(ui, |ui| {
+                    ui.style_mut().spacing.button_padding = vec2(5., 10.);
+                    for method in vec![
+                        Method::GET,
+                        Method::POST,
+                        Method::PUT,
+                        Method::PATCH,
+                        Method::DELETE,
+                    ] {
+                        if ui
+                            .selectable_value(&mut endpoint.method, method, method.to_string())
+                            .changed()
+                        {
+                            is_changed = true
+                        };
+                    }
+                });
 
             ui.add_sized(vec2(30., 50.), Image::new(Icon::arrow_right()));
             ui.vertical(|ui| {
                 for (i, selector) in endpoint.response_selectors.iter_mut().enumerate() {
-                    Self::update_selector_generic(
+                    let generic_is_changed = Self::update_selector_generic(
                         ui,
                         format!("{}-{}-{i}", endpoint.uri, endpoint.method),
                         selector,
@@ -329,9 +372,23 @@ impl ServerRoutes {
                         responses,
                         style,
                     );
+
+                    if generic_is_changed {
+                        is_changed = true
+                    }
                 }
+
+                ui.with_layout(Layout::left_to_right(Align::TOP), |ui| {
+                    if ui
+                        .add(Button::new("ADD").min_size(vec2(360., 15.)))
+                        .clicked()
+                    {
+                        endpoint.add_default_response_selector();
+                        is_changed = true
+                    }
+                });
             });
         });
-        false
+        is_changed
     }
 }
