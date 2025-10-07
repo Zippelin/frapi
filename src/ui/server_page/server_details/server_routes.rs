@@ -170,7 +170,7 @@ impl ServerRoutes {
             ui.style_mut().visuals.widgets.inactive.weak_bg_fill = style.details_panel().weak;
 
             let selected_text = match responses.get(&selector.response_id) {
-                Some(val) => val.name(),
+                Some(val) => val.name().clone(),
                 None => "".to_string(),
             };
 
@@ -334,6 +334,9 @@ impl ServerRoutes {
                 )
                 .changed()
             {
+                if !endpoint.uri.starts_with("/") {
+                    endpoint.uri = format!("/{}", endpoint.uri);
+                }
                 is_changed = true
             };
 

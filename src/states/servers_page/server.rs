@@ -195,6 +195,7 @@ impl HttpServer {
 #[derive(Clone, Debug)]
 pub struct WsServerData {
     pub name: String,
+    pub address: String,
     pub port: String,
     pub base_uri: String,
     pub response_selectors: Vec<ResponseSelector>,
@@ -205,6 +206,7 @@ impl WsServerData {
     pub fn default() -> Self {
         Self {
             name: "new ws server".into(),
+            address: "127.0.0.1".into(),
             port: "443".into(),
             base_uri: "".into(),
             response_selectors: vec![],
@@ -216,6 +218,7 @@ impl WsServerData {
     /// Usualy used on Save.
     pub fn copy_from_other(&mut self, other_request: &Self) {
         self.name = other_request.name.clone();
+        self.address = other_request.address.clone();
         self.port = other_request.port.clone();
         self.base_uri = other_request.base_uri.clone();
         self.response_selectors = other_request
@@ -236,6 +239,7 @@ impl From<&WsServerSettings> for WsServerData {
     fn from(value: &WsServerSettings) -> Self {
         Self {
             name: value.name.clone(),
+            address: value.address.clone(),
             port: value.port.to_string(),
             base_uri: value.base_uri.clone(),
             response_selectors: value
@@ -255,6 +259,7 @@ impl From<&WsServerSettings> for WsServerData {
 #[derive(Clone, Debug)]
 pub struct HttpServerData {
     pub name: String,
+    pub address: String,
     pub port: String,
     pub base_uri: String,
     pub endpoints: Vec<ServerEndpoint>,
@@ -265,6 +270,7 @@ impl HttpServerData {
     pub fn default() -> Self {
         Self {
             name: "new http server".into(),
+            address: "127.0.0.1".into(),
             port: "443".into(),
             base_uri: "".into(),
             endpoints: vec![],
@@ -276,6 +282,7 @@ impl HttpServerData {
     /// Usualy used on Save.
     pub fn copy_from_other(&mut self, other_request: &Self) {
         self.name = other_request.name.clone();
+        self.address = other_request.address.clone();
         self.port = other_request.port.clone();
         self.base_uri = other_request.base_uri.clone();
         self.endpoints = other_request.endpoints.iter().map(|f| f.clone()).collect();
@@ -292,6 +299,7 @@ impl From<&HttpServerSettings> for HttpServerData {
     fn from(value: &HttpServerSettings) -> Self {
         Self {
             name: value.name.clone(),
+            address: value.address.clone(),
             port: value.port.to_string(),
             responses: value
                 .responses

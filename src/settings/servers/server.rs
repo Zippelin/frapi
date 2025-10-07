@@ -15,6 +15,7 @@ pub mod selector;
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
 pub struct WsServerSettings {
     pub name: String,
+    pub address: String,
     pub port: usize,
     pub base_uri: String,
     pub response_selectors: Vec<ResponseSelectorSettings>,
@@ -26,6 +27,7 @@ impl From<&WsServer> for WsServerSettings {
         let port = value.draft.port.parse::<usize>().unwrap_or(8080);
         Self {
             name: value.draft.name.clone(),
+            address: value.draft.address.clone(),
             port,
             base_uri: value.draft.base_uri.clone(),
             response_selectors: value
@@ -49,6 +51,7 @@ impl WsServerSettings {
         let port = value.original.port.parse::<usize>().unwrap_or(8080);
         Self {
             name: value.original.name.clone(),
+            address: value.original.address.clone(),
             port,
             base_uri: value.original.base_uri.clone(),
             response_selectors: value
@@ -70,6 +73,7 @@ impl WsServerSettings {
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
 pub struct HttpServerSettings {
     pub name: String,
+    pub address: String,
     pub port: usize,
     pub base_uri: String,
     pub endpoints: Vec<ServerEndpointSettings>,
@@ -80,6 +84,7 @@ impl Default for HttpServerSettings {
     fn default() -> Self {
         Self {
             name: "new server".into(),
+            address: "127.0.0.1".into(),
             port: 443,
             base_uri: "api".into(),
             endpoints: vec![],
@@ -93,6 +98,7 @@ impl From<&HttpServer> for HttpServerSettings {
         let port = value.draft.port.parse::<usize>().unwrap_or(8080);
         Self {
             name: value.draft.name.clone(),
+            address: value.draft.address.clone(),
             port,
             base_uri: value.draft.base_uri.clone(),
             endpoints: value
@@ -116,6 +122,7 @@ impl HttpServerSettings {
         let port = value.original.port.parse::<usize>().unwrap_or(8080);
         Self {
             name: value.original.name.clone(),
+            address: value.original.address.clone(),
             port,
             base_uri: value.original.base_uri.clone(),
             endpoints: value

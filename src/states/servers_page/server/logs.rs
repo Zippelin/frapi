@@ -47,7 +47,7 @@ impl ServerLogs {
 
 impl Display for ServerLogs {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let string: Vec<String> = self.list.iter().map(|f| f.to_string()).collect();
+        let string: Vec<String> = self.list.iter().map(|f| f.to_string()).rev().collect();
         let string = string.join("\n");
         write!(f, "{}", string)
     }

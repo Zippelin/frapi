@@ -95,9 +95,18 @@ pub struct ServerResponseField {
     pub value: ServerResponseFiledValue,
     // Mark that this field should be deleted on next frame
     pub marked_for_delete: bool,
+    pub is_temp_field: bool,
 }
 
 impl ServerResponseField {
+    pub fn as_temp(&mut self) {
+        self.is_temp_field = true
+    }
+
+    pub fn as_regular(&mut self) {
+        self.is_temp_field = false
+    }
+
     pub fn set_field_default_null(&mut self) {
         self.value = ServerResponseFiledValue::Null
     }
@@ -120,6 +129,18 @@ impl ServerResponseField {
             key: "".into(),
             value: ServerResponseFiledValue::String("".into()),
             marked_for_delete: false,
+            is_temp_field: false,
+        }
+    }
+
+    pub fn temp() -> Self {
+        Self {
+            id: Uuid::new_v4().to_string(),
+            field_type: ServerResponseFieldType::String,
+            key: "".into(),
+            value: ServerResponseFiledValue::String("".into()),
+            marked_for_delete: false,
+            is_temp_field: true,
         }
     }
 
@@ -146,6 +167,7 @@ impl ServerResponseField {
             key: self.key.clone(),
             value: new_value,
             marked_for_delete: self.marked_for_delete.clone(),
+            is_temp_field: self.is_temp_field,
         }
     }
 }
@@ -208,6 +230,7 @@ impl From<&(String, Value)> for ServerResponseField {
             key: value.0.clone(),
             value: converted_value,
             marked_for_delete: false,
+            is_temp_field: false,
         }
     }
 }
@@ -225,215 +248,249 @@ impl Display for ServerResponseFieldType {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
+pub enum HttpStatus {
+    Info,
+    Success,
+    Redirection,
+    ClientError,
+    ServerError,
+    Unknown,
+}
 
-pub enum ServerResponse {
-    Info {
-        id: String,
-        code: usize,
-        name: String,
-        fields: Vec<ServerResponseField>,
-    },
-    Success {
-        id: String,
-        code: usize,
-        name: String,
-        fields: Vec<ServerResponseField>,
-    },
-    Redirection {
-        id: String,
-        code: usize,
-        name: String,
-        fields: Vec<ServerResponseField>,
-    },
-    ClientError {
-        id: String,
-        code: usize,
-        name: String,
-        fields: Vec<ServerResponseField>,
-    },
-    ServerError {
-        id: String,
-        code: usize,
-        name: String,
-        fields: Vec<ServerResponseField>,
-    },
+impl Display for HttpStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            HttpStatus::Info => write!(f, "Info"),
+            HttpStatus::Success => write!(f, "Success"),
+            HttpStatus::Redirection => write!(f, "Redirection"),
+            HttpStatus::ClientError => write!(f, "ClientError"),
+            HttpStatus::ServerError => write!(f, "ServerError"),
+            HttpStatus::Unknown => write!(f, "Unknown"),
+        }
+    }
+}
+
+impl HttpStatus {
+    pub fn codes_range(&self) -> (usize, usize) {
+        match self {
+            HttpStatus::Info => (100, 199),
+            HttpStatus::Success => (200, 299),
+            HttpStatus::Redirection => (300, 399),
+            HttpStatus::ClientError => (400, 499),
+            HttpStatus::ServerError => (500, 599),
+            HttpStatus::Unknown => (0, 99),
+        }
+    }
+
+    pub fn code_is_valid(code: &usize) -> bool {
+        if (100..=599).contains(code) {
+            return true;
+        }
+        false
+    }
+
+    pub fn status_by_code(code: &usize) -> Self {
+        if (100..=199).contains(code) {
+            Self::Info
+        } else if (200..=299).contains(code) {
+            Self::Success
+        } else if (300..=399).contains(code) {
+            Self::Redirection
+        } else if (400..=499).contains(code) {
+            Self::ClientError
+        } else if (500..=599).contains(code) {
+            Self::ServerError
+        } else {
+            Self::Unknown
+        }
+    }
+
+    pub fn rfc9110_name(code: &usize) -> String {
+        if *code == 100 {
+            "Continue".into()
+        } else if *code == 101 {
+            "Switching Protocols".into()
+        } else if *code == 102 {
+            "Processing".into()
+        } else if *code == 103 {
+            "Early Hints".into()
+        } else if *code == 200 {
+            "OK".into()
+        } else if *code == 201 {
+            "Created".into()
+        } else if *code == 202 {
+            "Accepted".into()
+        } else if *code == 203 {
+            "Non-Authoritative Information".into()
+        } else if *code == 204 {
+            "No Content".into()
+        } else if *code == 205 {
+            "Reset Content".into()
+        } else if *code == 206 {
+            "Reset Content".into()
+        } else if *code == 207 {
+            "Multi-Status".into()
+        } else if *code == 208 {
+            "Already Reported".into()
+        } else if *code == 226 {
+            "IM Used".into()
+        } else if *code == 300 {
+            "Multiple Choices".into()
+        } else if *code == 301 {
+            "Moved Permanently".into()
+        } else if *code == 302 {
+            "Found".into()
+        } else if *code == 303 {
+            "See Other".into()
+        } else if *code == 304 {
+            "Not Modified".into()
+        } else if *code == 305 {
+            "Use Proxy".into()
+        } else if *code == 306 {
+            "unused".into()
+        } else if *code == 307 {
+            "Temporary Redirect".into()
+        } else if *code == 308 {
+            "Permanent Redirect".into()
+        } else if *code == 400 {
+            "Bad Request".into()
+        } else if *code == 401 {
+            "Unauthorized".into()
+        } else if *code == 402 {
+            "Payment Required".into()
+        } else if *code == 403 {
+            "Forbidden".into()
+        } else if *code == 404 {
+            "Not Found".into()
+        } else if *code == 405 {
+            "Method Not Allowed".into()
+        } else if *code == 406 {
+            "Not Acceptable".into()
+        } else if *code == 407 {
+            "Proxy Authentication Required".into()
+        } else if *code == 408 {
+            "Request Timeout".into()
+        } else if *code == 409 {
+            "Conflict".into()
+        } else if *code == 410 {
+            "Gone".into()
+        } else if *code == 411 {
+            "Length Required".into()
+        } else if *code == 412 {
+            "Precondition Failed".into()
+        } else if *code == 413 {
+            "Content Too Large".into()
+        } else if *code == 414 {
+            "URI Too Long".into()
+        } else if *code == 415 {
+            "Unsupported Media Type".into()
+        } else if *code == 416 {
+            "Range Not Satisfiable".into()
+        } else if *code == 417 {
+            "Expectation Failed".into()
+        } else if *code == 418 {
+            "I'm a teapot".into()
+        } else if *code == 421 {
+            "Misdirected Request".into()
+        } else if *code == 422 {
+            "Unprocessable Content".into()
+        } else if *code == 423 {
+            "Locked".into()
+        } else if *code == 424 {
+            "Failed Dependency".into()
+        } else if *code == 425 {
+            "Too Early".into()
+        } else if *code == 426 {
+            "Upgrade Required".into()
+        } else if *code == 428 {
+            "Precondition Required".into()
+        } else if *code == 429 {
+            "Too Many Requests".into()
+        } else if *code == 431 {
+            "Request Header Fields Too Large".into()
+        } else if *code == 451 {
+            "Unavailable For Legal Reasons".into()
+        } else if *code == 500 {
+            "Internal Server Error".into()
+        } else if *code == 501 {
+            "Not Implemented".into()
+        } else if *code == 502 {
+            "Bad Gateway".into()
+        } else if *code == 503 {
+            "Service Unavailable".into()
+        } else if *code == 504 {
+            "Gateway Timeout".into()
+        } else if *code == 505 {
+            "HTTP Version Not Supported".into()
+        } else if *code == 506 {
+            "Variant Also Negotiates".into()
+        } else if *code == 507 {
+            "Insufficient Storage".into()
+        } else if *code == 508 {
+            "Loop Detected".into()
+        } else if *code == 510 {
+            "Not Extended".into()
+        } else if *code == 511 {
+            "Network Authentication Required".into()
+        } else {
+            "".into()
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct ServerResponse {
+    id: String,
+    code: usize,
+    response_status: HttpStatus,
+    name: String,
+    fields: Vec<ServerResponseField>,
 }
 
 impl ServerResponse {
-    pub fn id(&self) -> String {
-        match self {
-            ServerResponse::Info {
-                id,
-                code: _,
-                name: _,
-                fields: _,
-            } => id.clone(),
-            ServerResponse::Success {
-                id,
-                code: _,
-                name: _,
-                fields: _,
-            } => id.clone(),
-            ServerResponse::Redirection {
-                id,
-                code: _,
-                name: _,
-                fields: _,
-            } => id.clone(),
-            ServerResponse::ClientError {
-                id,
-                code: _,
-                name: _,
-                fields: _,
-            } => id.clone(),
-            ServerResponse::ServerError {
-                id,
-                code: _,
-                name: _,
-                fields: _,
-            } => id.clone(),
-        }
+    pub fn set_code(&mut self, code: usize) {
+        self.code = code;
     }
 
-    pub fn name(&self) -> String {
-        match self {
-            ServerResponse::Info {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name.clone(),
-            ServerResponse::Success {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name.clone(),
-            ServerResponse::Redirection {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name.clone(),
-            ServerResponse::ClientError {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name.clone(),
-            ServerResponse::ServerError {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name.clone(),
-        }
+    pub fn set_response_status(&mut self, response_status: HttpStatus) {
+        self.response_status = response_status;
+    }
+
+    pub fn id(&self) -> &String {
+        &self.id
+    }
+
+    pub fn code(&self) -> &usize {
+        &self.code
+    }
+
+    pub fn code_mut(&mut self) -> &mut usize {
+        &mut self.code
+    }
+
+    pub fn response_status(&self) -> &HttpStatus {
+        &self.response_status
+    }
+
+    pub fn response_status_mut(&mut self) -> &mut HttpStatus {
+        &mut self.response_status
+    }
+
+    pub fn name(&self) -> &String {
+        &self.name
     }
 
     pub fn name_mut(&mut self) -> &mut String {
-        match self {
-            ServerResponse::Info {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name,
-            ServerResponse::Success {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name,
-            ServerResponse::Redirection {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name,
-            ServerResponse::ClientError {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name,
-            ServerResponse::ServerError {
-                id: _,
-                code: _,
-                name,
-                fields: _,
-            } => name,
-        }
+        &mut self.name
     }
 
     pub fn fields_mut(&mut self) -> &mut Vec<ServerResponseField> {
-        match self {
-            ServerResponse::Info {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-            ServerResponse::Success {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-            ServerResponse::Redirection {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-            ServerResponse::ClientError {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-            ServerResponse::ServerError {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-        }
+        &mut self.fields
     }
 
     pub fn fields(&self) -> &Vec<ServerResponseField> {
-        match self {
-            ServerResponse::Info {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-            ServerResponse::Success {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-            ServerResponse::Redirection {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-            ServerResponse::ClientError {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-            ServerResponse::ServerError {
-                id: _,
-                code: _,
-                name: _,
-                fields,
-            } => fields,
-        }
+        &self.fields
     }
 
     pub fn is_filtered(&self, filter: &String) -> bool {
@@ -441,77 +498,29 @@ impl ServerResponse {
     }
 
     pub fn clone(&self) -> Self {
-        match self {
-            ServerResponse::Info {
-                id,
-                code,
-                name,
-                fields,
-            } => Self::Info {
-                id: id.clone(),
-                code: code.clone(),
-                name: name.clone(),
-                fields: fields.iter().map(|f| f.clone()).collect(),
-            },
-            ServerResponse::Success {
-                id,
-                code,
-                name,
-                fields,
-            } => Self::Success {
-                id: id.clone(),
-                code: code.clone(),
-                name: name.clone(),
-                fields: fields.clone(),
-            },
-            ServerResponse::Redirection {
-                id,
-                code,
-                name,
-                fields,
-            } => Self::Redirection {
-                id: id.clone(),
-                code: code.clone(),
-                name: name.clone(),
-                fields: fields.clone(),
-            },
-            ServerResponse::ClientError {
-                id,
-                code,
-                name,
-                fields,
-            } => Self::ClientError {
-                id: id.clone(),
-                code: code.clone(),
-                name: name.clone(),
-                fields: fields.clone(),
-            },
-            ServerResponse::ServerError {
-                id,
-                code,
-                name,
-                fields,
-            } => Self::ServerError {
-                id: id.clone(),
-                code: code.clone(),
-                name: name.clone(),
-                fields: fields.clone(),
-            },
+        Self {
+            id: self.id.clone(),
+            response_status: self.response_status.clone(),
+            code: self.code.clone(),
+            name: self.name.clone(),
+            fields: self.fields.iter().map(|f| f.clone()).collect(),
         }
     }
 }
 
 impl Default for ServerResponse {
     fn default() -> Self {
-        Self::Success {
+        Self {
             id: uuid::Uuid::new_v4().to_string(),
             code: 200,
+            response_status: HttpStatus::Success,
             name: "new response".into(),
             fields: vec![ServerResponseField::default()],
         }
     }
 }
 
+/// Converting from Settings to State, also here all Temp field
 impl From<&ServerResponseSettings> for ServerResponse {
     fn from(value: &ServerResponseSettings) -> Self {
         match value {
@@ -526,11 +535,12 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     .map(|f| ServerResponseField::from(f))
                     .collect();
 
-                fields.push(ServerResponseField::default());
+                fields.push(ServerResponseField::temp());
 
-                Self::Info {
+                Self {
                     id: id.clone(),
                     code: *code,
+                    response_status: HttpStatus::Info,
                     name: name.clone(),
                     fields,
                 }
@@ -546,11 +556,12 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     .map(|f| ServerResponseField::from(f))
                     .collect();
 
-                fields.push(ServerResponseField::default());
+                fields.push(ServerResponseField::temp());
 
-                Self::Success {
+                Self {
                     id: id.clone(),
                     code: *code,
+                    response_status: HttpStatus::Success,
                     name: name.clone(),
                     fields,
                 }
@@ -566,10 +577,11 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     .map(|f| ServerResponseField::from(f))
                     .collect();
 
-                fields.push(ServerResponseField::default());
+                fields.push(ServerResponseField::temp());
 
-                Self::Redirection {
+                Self {
                     id: id.clone(),
+                    response_status: HttpStatus::Redirection,
                     code: *code,
                     name: name.clone(),
                     fields,
@@ -586,10 +598,11 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     .map(|f| ServerResponseField::from(f))
                     .collect();
 
-                fields.push(ServerResponseField::default());
+                fields.push(ServerResponseField::temp());
 
-                Self::ClientError {
+                Self {
                     id: id.clone(),
+                    response_status: HttpStatus::ClientError,
                     code: *code,
                     name: name.clone(),
                     fields,
@@ -606,11 +619,12 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     .map(|f| ServerResponseField::from(f))
                     .collect();
 
-                fields.push(ServerResponseField::default());
+                fields.push(ServerResponseField::temp());
 
-                Self::ServerError {
+                Self {
                     id: id.clone(),
                     code: *code,
+                    response_status: HttpStatus::ServerError,
                     name: name.clone(),
                     fields,
                 }
@@ -621,15 +635,17 @@ impl From<&ServerResponseSettings> for ServerResponse {
 
 impl Into<Value> for &ServerResponse {
     fn into(self) -> Value {
-        let fields: Vec<&ServerResponseField> =
-            self.fields().iter().filter(|f| !f.key.is_empty()).collect();
-        if fields.len() == 0 {
+        if self.fields().len() == 0 {
             return json!({});
         };
 
+        println!("{:?}", self.fields());
         let mut result: HashMap<String, Value> = HashMap::new();
 
-        for field in fields {
+        for field in self.fields() {
+            if field.is_temp_field {
+                continue;
+            }
             let value = match &field.field_type {
                 ServerResponseFieldType::String => Value::String(field.value.as_string()),
                 ServerResponseFieldType::Bool => Value::Bool(field.value.as_bool()),
@@ -640,7 +656,10 @@ impl Into<Value> for &ServerResponse {
                 ServerResponseFieldType::Array => {
                     let mut result: Vec<Value> = vec![];
 
-                    for item in field.value.as_object().unwrap() {
+                    for item in field.value.as_object().unwrap().iter() {
+                        if item.is_temp_field {
+                            continue;
+                        }
                         result.push(item.into());
                     }
                     json!(result)
@@ -649,6 +668,9 @@ impl Into<Value> for &ServerResponse {
                     let mut result: HashMap<String, Value> = HashMap::new();
 
                     for object_value in field.value.as_object().unwrap() {
+                        if object_value.is_temp_field {
+                            continue;
+                        }
                         let converted_object_value: Value = match object_value.field_type {
                             ServerResponseFieldType::String => {
                                 json!(object_value.value.as_string())
@@ -662,6 +684,9 @@ impl Into<Value> for &ServerResponse {
                                 let mut result: HashMap<String, Value> = HashMap::new();
                                 if let Some(fields) = object_value.value.as_object() {
                                     for field in fields {
+                                        if field.is_temp_field {
+                                            continue;
+                                        }
                                         let field_value = match field.field_type {
                                             ServerResponseFieldType::String => field.into(),
                                             ServerResponseFieldType::Bool => field.into(),
@@ -678,7 +703,10 @@ impl Into<Value> for &ServerResponse {
                             ServerResponseFieldType::Array => {
                                 let mut result: Vec<Value> = vec![];
                                 if let Some(fields) = object_value.value.as_object() {
-                                    for field in fields {
+                                    for field in fields.iter() {
+                                        if field.is_temp_field {
+                                            continue;
+                                        }
                                         let field_value = match field.field_type {
                                             ServerResponseFieldType::String => field.into(),
                                             ServerResponseFieldType::Bool => field.into(),

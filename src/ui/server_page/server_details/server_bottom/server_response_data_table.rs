@@ -1,12 +1,14 @@
+use std::usize;
+
 use egui::{
-    vec2, Align, Button, ComboBox, Frame, Label, Margin, Response, RichText, ScrollArea, Stroke,
-    TextEdit, Ui,
+    vec2, Align, Button, ComboBox, Frame, Label, Layout, Margin, Response, RichText, ScrollArea,
+    Stroke, TextEdit, Ui,
 };
 
 use crate::{
     states::{
         servers_page::server::response::{
-            ServerResponse, ServerResponseField, ServerResponseFieldType,
+            HttpStatus, ServerResponse, ServerResponseField, ServerResponseFieldType,
         },
         style::Style,
     },
@@ -18,16 +20,136 @@ pub struct ServerResponseDataTable {}
 impl ServerResponseDataTable {
     pub fn update(ui: &mut Ui, server_response: &mut ServerResponse, style: &Style) -> bool {
         let mut is_changed = false;
-        ui.add(
-            TextEdit::singleline(server_response.name_mut())
-                .desired_width(ui.available_width())
-                .text_color(style.text_color().main)
-                .background_color(style.details_panel().weak)
-                .font(style.fonts.textedit_medium())
-                .min_size(vec2(200., 30.))
-                .vertical_align(Align::Center)
-                .hint_text("response name"),
-        );
+
+        ui.with_layout(Layout::left_to_right(Align::LEFT), |ui| {
+            ui.style_mut().spacing.item_spacing = vec2(10., 5.);
+            if ui
+                .add(
+                    TextEdit::singleline(server_response.name_mut())
+                        .desired_width(ui.available_width() - 250.)
+                        .text_color(style.text_color().main)
+                        .background_color(style.details_panel().weak)
+                        .font(style.fonts.textedit_medium())
+                        .min_size(vec2(ui.available_width() - 250., 30.))
+                        .vertical_align(Align::Center)
+                        .hint_text("response name"),
+                )
+                .changed()
+            {
+                is_changed = true
+            };
+
+            ui.vertical(|ui| {
+                let mut string_code = server_response.code().to_string();
+                let code_resp = ui.add(
+                    TextEdit::singleline(&mut string_code)
+                        .desired_width(100.)
+                        .text_color(style.text_color().main)
+                        .background_color(style.details_panel().weak)
+                        .font(style.fonts.textedit_medium())
+                        .min_size(vec2(100., 30.))
+                        .vertical_align(Align::Center)
+                        .hint_text("response code"),
+                );
+
+                if string_code != "" {
+                    if let Ok(new_code) = string_code.parse::<usize>() {
+                        server_response.set_code(new_code);
+                    }
+                } else {
+                    server_response.set_code(0);
+                }
+
+                if code_resp.lost_focus() {
+                    let new_code_is_valid = HttpStatus::code_is_valid(server_response.code());
+                    if !new_code_is_valid {
+                        let (min_code, _) = server_response.response_status().codes_range();
+                        server_response.set_code(min_code);
+                    }
+                    let new_response_status = HttpStatus::status_by_code(server_response.code());
+                    server_response.set_response_status(new_response_status);
+                    is_changed = true;
+                }
+
+                ui.add_sized(
+                    vec2(100., 25.),
+                    Label::new(
+                        RichText::new(format!(
+                            "{}",
+                            HttpStatus::rfc9110_name(server_response.code()),
+                        ))
+                        .color(style.text_color().weak)
+                        .size(10.),
+                    )
+                    .selectable(false)
+                    .wrap(),
+                )
+            });
+
+            ui.style_mut().spacing.button_padding = vec2(5., 7.);
+
+            ui.vertical(|ui| {
+                ComboBox::from_id_salt("response-type-selector")
+                    .width(100.)
+                    .selected_text(server_response.response_status().to_string())
+                    .show_ui(ui, |ui| {
+                        let info_resp = ui.selectable_value(
+                            server_response.response_status_mut(),
+                            HttpStatus::Info,
+                            HttpStatus::Info.to_string(),
+                        );
+                        let success_resp = ui.selectable_value(
+                            server_response.response_status_mut(),
+                            HttpStatus::Success,
+                            HttpStatus::Success.to_string(),
+                        );
+                        let redirection_resp = ui.selectable_value(
+                            server_response.response_status_mut(),
+                            HttpStatus::Redirection,
+                            HttpStatus::Redirection.to_string(),
+                        );
+                        let clienterror_resp = ui.selectable_value(
+                            server_response.response_status_mut(),
+                            HttpStatus::ClientError,
+                            HttpStatus::ClientError.to_string(),
+                        );
+                        let servererror_resp = ui.selectable_value(
+                            server_response.response_status_mut(),
+                            HttpStatus::ServerError,
+                            HttpStatus::ServerError.to_string(),
+                        );
+
+                        if info_resp.changed()
+                            || success_resp.changed()
+                            || redirection_resp.changed()
+                            || clienterror_resp.changed()
+                            || servererror_resp.changed()
+                        {
+                            is_changed = true;
+
+                            let (min_code, max_code) =
+                                server_response.response_status().codes_range();
+                            if !(min_code..=max_code).contains(server_response.code()) {
+                                let code = server_response.code_mut();
+                                *code = min_code;
+                            }
+                        }
+                    });
+
+                ui.add(
+                    Label::new(
+                        RichText::new(format!(
+                            "{} - {}",
+                            server_response.response_status().codes_range().0,
+                            server_response.response_status().codes_range().1
+                        ))
+                        .color(style.text_color().weak)
+                        .size(10.),
+                    )
+                    .selectable(false),
+                )
+            })
+        });
 
         ui.add_space(10.);
         ScrollArea::vertical().show(ui, |ui| {
@@ -42,18 +164,21 @@ impl ServerResponseDataTable {
                     ui.style_mut().visuals.widgets.active.expansion = 0.;
                     ui.style_mut().visuals.widgets.hovered.expansion = 0.;
 
-                    is_changed = Self::update_response_table(
+                    if Self::update_response_table(
                         ui,
                         0,
                         server_response.fields_mut(),
                         false,
                         style,
-                    );
+                    ) {
+                        is_changed = true
+                    }
                 });
         });
         is_changed
     }
 
+    /// Table of JSON-like structure for response
     fn update_response_table(
         ui: &mut Ui,
         folding_count: usize,
@@ -229,8 +354,8 @@ impl ServerResponseDataTable {
                             is_changed = true
                         }
 
-                        ui.add_space(ui.available_width() - 40.);
                         ui.label(RichText::new(Icon::arrow_bottom_right()));
+                        ui.add_space(ui.available_width() - 40.);
                         if ui.add(Button::new("X").min_size(vec2(20., 20.))).clicked() {
                             response_fields[i].marked_for_delete = true;
                         }
@@ -370,7 +495,9 @@ impl ServerResponseDataTable {
 
         // Adding new value to response
         if added_new_field {
-            response_fields.push(ServerResponseField::default());
+            let index_of_prev_temp = response_fields.len() - 1;
+            response_fields[index_of_prev_temp].as_regular();
+            response_fields.push(ServerResponseField::temp());
             is_changed = true;
         };
 
@@ -396,6 +523,7 @@ impl ServerResponseDataTable {
         )
     }
 
+    /// Draw Array index Label
     fn update_table_row_index(ui: &mut Ui, index: usize, style: &Style) -> Response {
         ui.add_sized(
             vec2(50., 20.),

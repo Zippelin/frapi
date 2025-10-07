@@ -22,7 +22,15 @@ impl ServerLogsTable {
 
         ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
             ScrollArea::vertical().show(ui, |ui| {
-                ui.add(TextEdit::multiline(&mut logs.as_str()).desired_width(ui.available_width()));
+                ui.style_mut().visuals.selection.bg_fill = style.details_panel().weak;
+                ui.add(
+                    TextEdit::multiline(&mut logs)
+                        .desired_width(ui.available_width())
+                        .font(style.fonts.textedit_small())
+                        .text_color(style.text_color().main)
+                        .code_editor()
+                        .frame(false),
+                );
             })
         });
     }

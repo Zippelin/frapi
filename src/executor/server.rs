@@ -6,6 +6,7 @@ use std::{
 use rocket::{
     catch, catchers,
     http::Status,
+    response::status::Custom,
     route::{Handler, Outcome},
     serde::json::json,
     Config, Data, Request, Route,
@@ -97,9 +98,7 @@ impl HttpServerExecutor {
             ));
         }
 
-        let mount = rocket::custom(config)
-            .mount(server_data.base_uri.clone(), routes)
-            .register(server_data.base_uri, catchers![not_found]);
+        let mount = rocket::custom(config).mount(server_data.base_uri.clone(), routes);
 
         let result: Result<rocket::Rocket<rocket::Ignite>, rocket::Error> = mount.launch().await;
 
@@ -201,7 +200,11 @@ impl Handler for CustomHandler {
                                         "Selector {{{}:{}}} Response Id {} - Converted to pretty string Success",
                                         selector.key, found_value, selector.response_id
                                     )));
-                                    return Outcome::from(req, string);
+                                    // TODO: добавить генерацию статус кодов
+                                    return Outcome::from(
+                                        req,
+                                        Custom(Status { code: 201 }, string),
+                                    );
                                 }
                             };
                         }
@@ -236,12 +239,4 @@ fn validate_mount_path(path: &String) -> bool {
         return false;
     }
     true
-}
-
-#[catch(default)]
-fn not_found() -> Value {
-    json!({
-        "status": "error",
-        "reason": "error occured"
-    })
 }

@@ -483,8 +483,9 @@ mod tests {
             servers: vec![
                 ServerTypeSettings::WS(WsServerSettings {
                     name: "WS Server".into(),
+                    address: "127.0.0.1".into(),
                     port: 5443,
-                    base_uri: "\\".into(),
+                    base_uri: "/".into(),
                     response_selectors: vec![ResponseSelectorSettings::Body {
                         key: "selector".into(),
                         value: Value::from(1),
@@ -494,12 +495,13 @@ mod tests {
                 }),
                 ServerTypeSettings::HTTP(HttpServerSettings {
                     name: "HTTP Server".into(),
-                    port: 443,
-                    base_uri: "\\".into(),
+                    address: "127.0.0.1".into(),
+                    port: 8443,
+                    base_uri: "/test".into(),
                     responses: server_responses_2.clone(),
                     endpoints: vec![
                         ServerEndpointSettings {
-                            uri: "api".into(),
+                            uri: "/api".into(),
                             method: Method::GET,
                             response_selectors: vec![
                                 ResponseSelectorSettings::Header {
@@ -515,7 +517,7 @@ mod tests {
                             ],
                         },
                         ServerEndpointSettings {
-                            uri: "api".into(),
+                            uri: "/api".into(),
                             method: Method::POST,
                             response_selectors: vec![ResponseSelectorSettings::Header {
                                 key: "selector".into(),

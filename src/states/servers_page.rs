@@ -178,7 +178,7 @@ impl ServersPage {
             self.http_servers[self.selected_server.get_idx()]
                 .draft
                 .responses
-                .insert(new_response.id(), new_response);
+                .insert(new_response.id().clone(), new_response);
             self.http_servers[self.selected_server.get_idx()].is_changed = true
         }
 
@@ -187,7 +187,7 @@ impl ServersPage {
             self.ws_servers[self.selected_server.get_idx()]
                 .draft
                 .responses
-                .insert(new_response.id(), new_response);
+                .insert(new_response.id().clone(), new_response);
             self.ws_servers[self.selected_server.get_idx()].is_changed = true
         }
     }
