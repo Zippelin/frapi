@@ -15,7 +15,7 @@ Pros:
 
 -   lightweight
 -   easy to deploy - only one file
--   no telemetry, accounts, clouts, etc...
+-   no telemetry, accounts, clouds, etc...
 -   faster
 -   can be build under any OS, where Rust libs used available (OSX, Windows, Linux, etc...)
 

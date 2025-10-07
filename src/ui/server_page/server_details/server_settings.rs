@@ -173,7 +173,8 @@ impl ServerSettings {
         (is_changed, is_started, is_stoped)
     }
 
-    /// Draw server settings, return bool if data was changed
+    /// Draw server settings, return bool if data was changed.
+    /// Checking executor state and receiving it messages here.
     pub fn update_as_http(ui: &mut Ui, server: &mut HttpServer, style: &Style) -> bool {
         let (is_changed, is_started, is_stoped) = Self::update_generic_settings(
             ui,
@@ -200,7 +201,7 @@ impl ServerSettings {
         }
 
         if logs.len() > 0 {
-            println!("{:?}", logs);
+            server.logs.append(logs);
         }
         is_changed
     }

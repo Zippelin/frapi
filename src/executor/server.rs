@@ -1,27 +1,34 @@
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::{
+    collections::HashMap,
+    sync::mpsc::{channel, Receiver, Sender},
+};
 
 use rocket::{
-    http::Method,
-    route::{self, Outcome},
+    http::Status,
+    route::{Handler, Outcome},
     Config, Data, Request, Route,
 };
+use serde_json::Value;
 use tokio::task::JoinHandle;
 
-use crate::states::servers_page::server::HttpServerData;
+use crate::states::servers_page::server::{
+    endpoint::ServerEndpoint, logs::ServerLogMessage, response::ServerResponse,
+    selector::ResponseSelectorType, HttpServerData,
+};
 
 pub enum ServerMessage {
     Stoped,
-    Text(String),
+    Text(ServerLogMessage),
 }
 
 impl ServerMessage {
     pub fn text(text: String) -> Self {
-        Self::Text(text)
+        Self::Text(ServerLogMessage::new(text))
     }
 }
 
 /// Executor for Http server
-/// Launch Http server base on Rocker in sevarate thread
+/// Launch Http server based on Rocket in separate thread
 #[derive(Debug)]
 pub struct HttpServerExecutor {
     // Handler for http server thread
@@ -52,6 +59,7 @@ impl HttpServerExecutor {
         }
     }
 
+    /// Run Rocket server in separate thread
     async fn run_thread(server_data: HttpServerData, message_sender: Sender<ServerMessage>) {
         let _ = message_sender.send(ServerMessage::text(format!(
             "Starting server:\n>>address: 127.0.0.1\n>>port: {}\n>>uri: {}",
@@ -70,13 +78,26 @@ impl HttpServerExecutor {
         // let mut mount = rocket::custom(config);
 
         let mut routes: Vec<Route> = vec![];
+
         for endpoint in server_data.endpoints {
-            routes.push(Route::new(endpoint.method.into(), &endpoint.uri, test));
+            if !validate_mount_path(&endpoint.uri) {
+                continue;
+            };
+
+            routes.push(Route::new(
+                endpoint.method.into(),
+                &endpoint.uri,
+                CustomHandler {
+                    endpoints: endpoint.clone(),
+                    responses: server_data.responses.clone(),
+                    message_queue: message_sender.clone(),
+                },
+            ));
         }
 
         let mount = rocket::custom(config).mount(server_data.base_uri, routes);
 
-        let result = mount.launch().await;
+        let result: Result<rocket::Rocket<rocket::Ignite>, rocket::Error> = mount.launch().await;
 
         if let Err(err) = result {
             let _ = message_sender.send(ServerMessage::text(format!("Server error: {}", err)));
@@ -85,9 +106,9 @@ impl HttpServerExecutor {
         let _ = message_sender.send(ServerMessage::text(format!("Server thread stopped")));
     }
 
-    // Read Http server state
-    // Return is_stoped - signal from server that it stops, vec[] of text messages from server
-    pub fn read_state(&mut self) -> (bool, Vec<String>) {
+    /// Read Http server state
+    /// Return is_stoped - signal from server that it stops, vec[] of text messages from server
+    pub fn read_state(&mut self) -> (bool, Vec<ServerLogMessage>) {
         let mut text_result = vec![];
         let mut is_stoped = false;
 
@@ -96,7 +117,7 @@ impl HttpServerExecutor {
                 match receiver.try_recv() {
                     Ok(val) => match val {
                         ServerMessage::Stoped => is_stoped = true,
-                        ServerMessage::Text(text) => text_result.push(text),
+                        ServerMessage::Text(msg) => text_result.push(msg),
                     },
                     Err(_) => break,
                 }
@@ -113,7 +134,7 @@ impl HttpServerExecutor {
 
         if is_stoped && self.handler.is_some() {
             self.handler = None;
-            text_result.push("Detected: Server stop".into());
+            text_result.push(ServerLogMessage::new("Detected: Server stop".to_string()));
         }
 
         (is_stoped, text_result)
@@ -126,14 +147,89 @@ impl Clone for HttpServerExecutor {
     }
 }
 
-fn test<'r>(req: &'r Request, _: Data<'r>) -> route::BoxFuture<'r> {
-    Outcome::from(req, "Hello!").pin()
+// fn test<'r>(req: &'r Request, _: Data<'r>) -> route::BoxFuture<'r> {
+//     Outcome::from(req, "Hello!").pin()
+// }
+
+/// Cutom handler to decide response strategy
+#[derive(Clone)]
+pub struct CustomHandler {
+    endpoints: ServerEndpoint,
+    responses: HashMap<String, ServerResponse>,
+    message_queue: Sender<ServerMessage>,
 }
 
+#[rocket::async_trait]
+impl Handler for CustomHandler {
+    async fn handle<'r>(&self, req: &'r Request<'_>, data: Data<'r>) -> Outcome<'r> {
+        let endpoint = self.endpoints.clone();
+        let responses = self.responses.clone();
+
+        let _ = self.message_queue.send(ServerMessage::text(format!(
+            "Start Selector for Endpoint - {}; Method - {}",
+            endpoint.uri, endpoint.method
+        )));
+
+        for selector in endpoint.response_selectors {
+            match selector.selector_type {
+                ResponseSelectorType::Header => {
+                    let _ = self.message_queue.send(ServerMessage::text(format!(
+                        "Selector Type - By Header Key-Value",
+                    )));
+                    let found_values = req.headers().get(&selector.key);
+
+                    for found_value in found_values {
+                        if found_value == selector.value {
+                            let _ = self.message_queue.send(ServerMessage::text(format!(
+                                "Selector Key-Value found value - {{{}:{}}}",
+                                selector.key, found_value
+                            )));
+                            if let Some(response_data) = responses.get(&selector.response_id) {
+                                let _ = self.message_queue.send(ServerMessage::text(format!(
+                                    "Selector {{{}:{}}} - Found Response Id {}",
+                                    selector.key, found_value, selector.response_id
+                                )));
+                                let value: Value = response_data.into();
+                                let formated_string = serde_json::to_string_pretty(&value);
+
+                                if let Ok(string) = formated_string {
+                                    let _ = self.message_queue.send(ServerMessage::text(format!(
+                                        "Selector {{{}:{}}} Response Id {} - Converted to pretty string Success",
+                                        selector.key, found_value, selector.response_id
+                                    )));
+                                    return Outcome::from(req, string);
+                                }
+                            };
+                        }
+                    }
+                }
+                ResponseSelectorType::Body => {
+                    let _ = self.message_queue.send(ServerMessage::text(format!(
+                        "Selector Type - By Body Key-Value",
+                    )));
+
+                    return Outcome::error(Status::NotFound);
+                }
+                ResponseSelectorType::QueryString => {
+                    let _ = self.message_queue.send(ServerMessage::text(format!(
+                        "Selector Type - By QueryString Key-Value",
+                    )));
+                    return Outcome::error(Status::NotFound);
+                }
+            }
+        }
+
+        let _ = self.message_queue.send(ServerMessage::text(format!(
+            "No Selectors matching the conditions were found"
+        )));
+        Outcome::error(Status::NotFound)
+    }
+}
+
+/// Validator for endpoint path
 fn validate_mount_path(path: &String) -> bool {
     if !path.starts_with("/") || path.contains("\\") {
         return false;
     }
-
     true
 }

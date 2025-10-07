@@ -18,7 +18,7 @@ tokio = { version = "1", features = ["full"] }
 futures = "0.3.31"
 rfd = "0.15.4"
 mime_guess = "2.0.5"
-rocket = "0.5.1"
+rocket = { version = "0.5.1", features = ["json"] }
 
 [dependencies.uuid]
 version = "1.17.0"

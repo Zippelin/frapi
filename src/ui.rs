@@ -54,6 +54,7 @@ impl UI {
         }
     }
 
+    /// Redraw this UI
     pub fn update(&mut self, ctx: &Context) {
         if self.states.style.is_dark_theme() {
             ctx.set_theme(ThemePreference::Dark);
@@ -78,7 +79,7 @@ impl UI {
         self.slow_autoupdate(ctx);
     }
 
-    // Panel with left icons - Cliend or Server selection
+    /// Panel with left icons - Cliend or Server selection
     fn update_application_selection(&mut self, ctx: &Context) {
         SidePanel::left("application-part")
             .default_width(80.)

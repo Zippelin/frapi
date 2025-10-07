@@ -11,12 +11,13 @@ pub mod settings;
 pub mod states;
 pub mod ui;
 
+/// FRapi application
 pub struct Frapi {
     pub ui: UI,
 }
 
-// TODO: add server side abilities
 impl Frapi {
+    /// Load application settings, convert to States
     pub fn new() -> Self {
         let settings = Settings::load();
         let states = States::from(&settings);
@@ -24,6 +25,8 @@ impl Frapi {
         Self { ui }
     }
 
+    /// Run application
+    /// This is start point, it calls new() inside, not need to create instance beforehand
     pub fn run() {
         let app_states = Self::new();
 
@@ -52,6 +55,7 @@ impl Frapi {
 impl App for Frapi {
     fn update(&mut self, ctx: &Context, frame: &mut Frame) {
         let _ = frame;
+        // Add image cacher
         egui_extras::install_image_loaders(ctx);
         self.ui.update(ctx);
     }

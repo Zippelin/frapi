@@ -1,6 +1,6 @@
-use std::fmt::Display;
+use std::{collections::HashMap, fmt::Display};
 
-use serde_json::Value;
+use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::settings::servers::server::response::ServerResponseSettings;
@@ -226,34 +226,45 @@ impl Display for ServerResponseFieldType {
 }
 
 #[derive(Clone, Debug)]
+
 pub enum ServerResponse {
     Info {
         id: String,
+
         code: usize,
+
         name: String,
         fields: Vec<ServerResponseField>,
     },
     Success {
         id: String,
+
         code: usize,
+
         name: String,
         fields: Vec<ServerResponseField>,
     },
     Redirection {
         id: String,
+
         code: usize,
+
         name: String,
         fields: Vec<ServerResponseField>,
     },
     ClientError {
         id: String,
+
         code: usize,
+
         name: String,
         fields: Vec<ServerResponseField>,
     },
     ServerError {
         id: String,
+
         code: usize,
+
         name: String,
         fields: Vec<ServerResponseField>,
     },
@@ -366,6 +377,41 @@ impl ServerResponse {
     }
 
     pub fn fields_mut(&mut self) -> &mut Vec<ServerResponseField> {
+        match self {
+            ServerResponse::Info {
+                id: _,
+                code: _,
+                name: _,
+                fields,
+            } => fields,
+            ServerResponse::Success {
+                id: _,
+                code: _,
+                name: _,
+                fields,
+            } => fields,
+            ServerResponse::Redirection {
+                id: _,
+                code: _,
+                name: _,
+                fields,
+            } => fields,
+            ServerResponse::ClientError {
+                id: _,
+                code: _,
+                name: _,
+                fields,
+            } => fields,
+            ServerResponse::ServerError {
+                id: _,
+                code: _,
+                name: _,
+                fields,
+            } => fields,
+        }
+    }
+
+    pub fn fields(&self) -> &Vec<ServerResponseField> {
         match self {
             ServerResponse::Info {
                 id: _,
@@ -580,5 +626,92 @@ impl From<&ServerResponseSettings> for ServerResponse {
                 }
             }
         }
+    }
+}
+
+impl Into<Value> for &ServerResponse {
+    fn into(self) -> Value {
+        let fields: Vec<&ServerResponseField> =
+            self.fields().iter().filter(|f| !f.key.is_empty()).collect();
+        if fields.len() == 0 {
+            return json!({});
+        };
+
+        let mut result: HashMap<String, Value> = HashMap::new();
+
+        for field in fields {
+            let value = match &field.field_type {
+                ServerResponseFieldType::String => Value::String(field.value.as_string()),
+                ServerResponseFieldType::Bool => Value::Bool(field.value.as_bool()),
+                ServerResponseFieldType::Null => Value::Null,
+                ServerResponseFieldType::Numeric => {
+                    json!(field.value.as_string().parse::<i32>().unwrap_or(0))
+                }
+                ServerResponseFieldType::Array => {
+                    let mut result: Vec<Value> = vec![];
+
+                    for item in field.value.as_object().unwrap() {
+                        result.push(item.into());
+                    }
+                    json!(result)
+                }
+                ServerResponseFieldType::Object => {
+                    let mut result: HashMap<String, Value> = HashMap::new();
+
+                    for object_value in field.value.as_object().unwrap() {
+                        let converted_object_value: Value = match object_value.field_type {
+                            ServerResponseFieldType::String => {
+                                json!(object_value.value.as_string())
+                            }
+                            ServerResponseFieldType::Bool => json!(object_value.value.as_bool()),
+                            ServerResponseFieldType::Null => Value::Null,
+                            ServerResponseFieldType::Numeric => {
+                                json!(object_value.value.as_string().parse::<i32>().unwrap_or(0))
+                            }
+                            ServerResponseFieldType::Object => {
+                                let mut result: HashMap<String, Value> = HashMap::new();
+                                if let Some(fields) = object_value.value.as_object() {
+                                    for field in fields {
+                                        let field_value = match field.field_type {
+                                            ServerResponseFieldType::String => field.into(),
+                                            ServerResponseFieldType::Bool => field.into(),
+                                            ServerResponseFieldType::Null => field.into(),
+                                            ServerResponseFieldType::Numeric => field.into(),
+                                            ServerResponseFieldType::Object => field.into(),
+                                            ServerResponseFieldType::Array => field.into(),
+                                        };
+                                        result.insert(field.key.clone(), field_value);
+                                    }
+                                }
+                                json!(result)
+                            }
+                            ServerResponseFieldType::Array => {
+                                let mut result: Vec<Value> = vec![];
+                                if let Some(fields) = object_value.value.as_object() {
+                                    for field in fields {
+                                        let field_value = match field.field_type {
+                                            ServerResponseFieldType::String => field.into(),
+                                            ServerResponseFieldType::Bool => field.into(),
+                                            ServerResponseFieldType::Null => field.into(),
+                                            ServerResponseFieldType::Numeric => field.into(),
+                                            ServerResponseFieldType::Object => field.into(),
+                                            ServerResponseFieldType::Array => field.into(),
+                                        };
+                                        result.push(field_value);
+                                    }
+                                }
+                                json!(result)
+                            }
+                        };
+                        result.insert(object_value.key.clone(), converted_object_value);
+                    }
+
+                    json!(result)
+                }
+            };
+            result.insert(field.key.clone(), value);
+        }
+
+        return json!(result);
     }
 }

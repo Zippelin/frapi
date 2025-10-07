@@ -21,6 +21,7 @@ pub mod options;
 pub mod servers_page;
 pub mod style;
 
+/// Main states of data for appliation
 #[derive(Clone, Debug)]
 pub struct States {
     pub current_page: Page,
@@ -32,6 +33,7 @@ pub struct States {
 }
 
 impl From<&Settings> for States {
+    /// Convertin from Settings to States
     fn from(value: &Settings) -> Self {
         Self {
             current_page: Page::MAIN,
@@ -45,18 +47,22 @@ impl From<&Settings> for States {
 }
 
 impl States {
+    /// Log Event for Main mage - Level Info
     pub fn event_info(&mut self, msg: &String) {
         self.events.lock().unwrap().event_info(msg);
     }
 
+    /// Log Event for Main mage - Level Warning
     pub fn event_warning(&mut self, msg: &String) {
         self.events.lock().unwrap().event_warning(msg);
     }
 
+    /// Log Event for Main mage - Level Error
     pub fn event_error(&mut self, msg: &String) {
         self.events.lock().unwrap().event_error(msg);
     }
 
+    /// Clear all Events
     pub fn clear_events(&mut self) {
         self.events.lock().unwrap().clear_events();
     }
@@ -119,7 +125,7 @@ impl States {
         }
     }
 
-    /// Saving data with original states. Mostly need for savings on moved entity
+    /// Save data with original states. Mostly need for savings on moved entity
     pub fn save_original(&mut self, save_to_path: Option<PathBuf>) {
         match Settings::from_original(&*self).save(save_to_path) {
             Ok(_) => {
@@ -130,7 +136,7 @@ impl States {
         };
     }
 
-    /// Saving data with original states. Mostly need for savings on moved entity
+    /// Save data with original states. Mostly need for savings on moved entity
     pub fn save_theme(&mut self, save_to_path: Option<PathBuf>) {
         match Settings::from_original(&*self).save(save_to_path) {
             Ok(_) => {
@@ -149,6 +155,7 @@ impl States {
         }
     }
 
+    /// Save only currently selected Entity from Main Page
     fn save_selected_for_main_page(&mut self, save_to_path: Option<PathBuf>) {
         let request = self.main_page.selected_request_mut();
 
@@ -197,6 +204,7 @@ impl States {
         };
     }
 
+    /// Save only currently selected Entity from Server Page
     fn save_selected_for_server_page(&mut self, save_to_path: Option<PathBuf>) {
         let server = self.servers_page.selected_http_server_mut();
 
@@ -254,12 +262,14 @@ impl States {
     }
 }
 
+/// Color Themes for application
 #[derive(Debug, Clone)]
 pub enum Theme {
     Light(ThemeColors),
     Dark(ThemeColors),
 }
 
+/// Application Page Types
 #[derive(Clone, Debug, PartialEq)]
 pub enum Page {
     MAIN,

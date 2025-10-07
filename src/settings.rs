@@ -41,7 +41,7 @@ fn default_settings_path() -> String {
     }
 }
 
-// All settings from application
+/// All settings from application
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug, Default)]
 pub struct Settings {
     pub ui: UISettings,
@@ -158,6 +158,7 @@ impl Settings {
         }
     }
 
+    /// Default Settings for Application
     fn default() -> Self {
         Self {
             ui: UISettings::default(),
@@ -167,6 +168,7 @@ impl Settings {
         }
     }
 
+    /// Save Settings to File, custom path is optional
     pub fn save(&self, save_to_path: Option<PathBuf>) -> Result<(), String> {
         let settings_string = match serde_json::to_string_pretty(self) {
             Ok(val) => val,
@@ -466,13 +468,13 @@ mod tests {
             ServerResponseSettings::Success {
                 id: uuid_12.clone(),
                 code: 200,
-                name: "data collection1".into(),
+                name: "data collection2".into(),
                 fields: vec![],
             },
             ServerResponseSettings::Success {
                 id: uuid_13.clone(),
                 code: 200,
-                name: "data collection2".into(),
+                name: "data collection3".into(),
                 fields: vec![],
             },
         ];

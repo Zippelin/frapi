@@ -6,7 +6,9 @@ use crate::{
         style::Style,
     },
     ui::{
-        server_page::server_details::server_bottom::server_response_data_table::ServerResponseDataTable,
+        server_page::server_details::server_bottom::{
+            server_logs::ServerLogsTable, server_response_data_table::ServerResponseDataTable,
+        },
         widgets::radio_button::HorizontalRadioButton,
     },
 };
@@ -28,12 +30,14 @@ impl ServerBottom {
 
                     ui.style_mut().spacing.item_spacing = vec2(10., 0.);
 
-                    HorizontalRadioButton::update(
-                        ui,
-                        style,
-                        &mut server_page.visible_bottom_panel,
-                        ServerBottomPanel::Collection,
-                    );
+                    if server_page.selected_response.is_some() {
+                        HorizontalRadioButton::update(
+                            ui,
+                            style,
+                            &mut server_page.visible_bottom_panel,
+                            ServerBottomPanel::Collection,
+                        );
+                    }
 
                     HorizontalRadioButton::update(
                         ui,
@@ -69,7 +73,7 @@ impl ServerBottom {
                 }
             }
             ServerBottomPanel::Log => {
-                ui.label("some logs here");
+                ServerLogsTable::update(ui, &server_page, style);
             }
         }
     }

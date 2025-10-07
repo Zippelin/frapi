@@ -51,7 +51,7 @@ use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 
 pub mod server;
 
-/// Executor stares
+/// Executor states
 #[derive(PartialEq, Clone, Debug)]
 pub enum State {
     FREE,
