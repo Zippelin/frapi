@@ -4,8 +4,10 @@ use std::{
 };
 
 use rocket::{
+    catch, catchers,
     http::Status,
     route::{Handler, Outcome},
+    serde::json::json,
     Config, Data, Request, Route,
 };
 use serde_json::Value;
@@ -95,7 +97,9 @@ impl HttpServerExecutor {
             ));
         }
 
-        let mount = rocket::custom(config).mount(server_data.base_uri, routes);
+        let mount = rocket::custom(config)
+            .mount(server_data.base_uri.clone(), routes)
+            .register(server_data.base_uri, catchers![not_found]);
 
         let result: Result<rocket::Rocket<rocket::Ignite>, rocket::Error> = mount.launch().await;
 
@@ -232,4 +236,12 @@ fn validate_mount_path(path: &String) -> bool {
         return false;
     }
     true
+}
+
+#[catch(default)]
+fn not_found() -> Value {
+    json!({
+        "status": "error",
+        "reason": "error occured"
+    })
 }

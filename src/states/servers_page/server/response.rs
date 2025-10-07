@@ -230,41 +230,31 @@ impl Display for ServerResponseFieldType {
 pub enum ServerResponse {
     Info {
         id: String,
-
         code: usize,
-
         name: String,
         fields: Vec<ServerResponseField>,
     },
     Success {
         id: String,
-
         code: usize,
-
         name: String,
         fields: Vec<ServerResponseField>,
     },
     Redirection {
         id: String,
-
         code: usize,
-
         name: String,
         fields: Vec<ServerResponseField>,
     },
     ClientError {
         id: String,
-
         code: usize,
-
         name: String,
         fields: Vec<ServerResponseField>,
     },
     ServerError {
         id: String,
-
         code: usize,
-
         name: String,
         fields: Vec<ServerResponseField>,
     },
