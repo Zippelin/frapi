@@ -95,14 +95,18 @@ pub struct ServerResponseField {
     pub value: ServerResponseFiledValue,
     // Mark that this field should be deleted on next frame
     pub marked_for_delete: bool,
+    // Mark in field is temp - for new values.
+    // It wont be represented in structure when saved of transfered to json
     pub is_temp_field: bool,
 }
 
 impl ServerResponseField {
+    /// Mark Field as temp
     pub fn as_temp(&mut self) {
         self.is_temp_field = true
     }
 
+    /// Mark Field as regular
     pub fn as_regular(&mut self) {
         self.is_temp_field = false
     }
@@ -122,6 +126,7 @@ impl ServerResponseField {
         self.value = ServerResponseFiledValue::Bool(true)
     }
 
+    /// Creating default regular field
     pub fn default() -> Self {
         Self {
             id: Uuid::new_v4().to_string(),
@@ -133,6 +138,7 @@ impl ServerResponseField {
         }
     }
 
+    /// Creating default temp field
     pub fn temp() -> Self {
         Self {
             id: Uuid::new_v4().to_string(),
@@ -144,12 +150,14 @@ impl ServerResponseField {
         }
     }
 
+    /// Drop field values to default
     pub fn drop(&mut self) {
         self.field_type = ServerResponseFieldType::String;
         self.key = "".into();
         self.value = ServerResponseFiledValue::String("".into());
     }
 
+    /// Deep clone
     pub fn clone(&self) -> Self {
         let new_value = match &self.value {
             ServerResponseFiledValue::String(val) => ServerResponseFiledValue::String(val.clone()),
@@ -439,13 +447,21 @@ impl HttpStatus {
     }
 }
 
+/// Server response data
 #[derive(Clone, Debug)]
 pub struct ServerResponse {
+    // Unique UUidv4 for response. Need for UI
     id: String,
+    // Response Code
     code: usize,
+    // Response Status (based on code)
     response_status: HttpStatus,
+    // Response name in list
     name: String,
+    //  List of fields
     fields: Vec<ServerResponseField>,
+    //  Mark if house hovered
+    pub is_hovered: bool,
 }
 
 impl ServerResponse {
@@ -504,6 +520,7 @@ impl ServerResponse {
             code: self.code.clone(),
             name: self.name.clone(),
             fields: self.fields.iter().map(|f| f.clone()).collect(),
+            is_hovered: false,
         }
     }
 }
@@ -516,6 +533,7 @@ impl Default for ServerResponse {
             response_status: HttpStatus::Success,
             name: "new response".into(),
             fields: vec![ServerResponseField::default()],
+            is_hovered: false,
         }
     }
 }
@@ -543,6 +561,7 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     response_status: HttpStatus::Info,
                     name: name.clone(),
                     fields,
+                    is_hovered: false,
                 }
             }
             ServerResponseSettings::Success {
@@ -564,6 +583,7 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     response_status: HttpStatus::Success,
                     name: name.clone(),
                     fields,
+                    is_hovered: false,
                 }
             }
             ServerResponseSettings::Redirection {
@@ -585,6 +605,7 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     code: *code,
                     name: name.clone(),
                     fields,
+                    is_hovered: false,
                 }
             }
             ServerResponseSettings::ClientError {
@@ -606,6 +627,7 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     code: *code,
                     name: name.clone(),
                     fields,
+                    is_hovered: false,
                 }
             }
             ServerResponseSettings::ServerError {
@@ -627,6 +649,7 @@ impl From<&ServerResponseSettings> for ServerResponse {
                     response_status: HttpStatus::ServerError,
                     name: name.clone(),
                     fields,
+                    is_hovered: false,
                 }
             }
         }
@@ -639,7 +662,7 @@ impl Into<Value> for &ServerResponse {
             return json!({});
         };
 
-        println!("{:?}", self.fields());
+        // println!("{:?}", self.fields());
         let mut result: HashMap<String, Value> = HashMap::new();
 
         for field in self.fields() {
